@@ -1,0 +1,99 @@
+-- Esquema de Gestiones PD en Supabase (Postgres).
+-- Ejecútelo una vez en Supabase → SQL Editor. Es idempotente: se puede volver a correr.
+--
+-- cargas     : un registro por archivo de INPUT subido (listado de cuentas o gestiones).
+-- cuentas    : filas del "Listado de cuentas en PD AAAA-MM-DD.xlsx" (INPUT A).
+-- gestiones  : filas del "GestionMacroConsolidado_DDMMAAAAhhmmss.txt" (INPUT B), en el orden del archivo.
+--
+-- Las columnas calculadas (Cantidad_Gestiones, Fecha_Gestion, etc.) NO se guardan: el sitio las calcula
+-- en el navegador con los parámetros que elija el usuario, igual que las fórmulas del Excel.
+
+create table if not exists public.cargas (
+  id             bigint generated always as identity primary key,
+  tipo           text        not null check (tipo in ('cuentas', 'gestiones')),
+  archivo        text        not null unique,
+  fecha_archivo  timestamp   not null,          -- fecha (y hora) que trae el nombre del archivo
+  filas          integer     not null default 0,
+  cargado_en     timestamptz not null default now()
+);
+
+create table if not exists public.cuentas (
+  carga_id               bigint  not null references public.cargas (id) on delete cascade,
+  fila                   integer not null,      -- posición en el Excel (las Llaves pueden repetirse)
+  fecha_listado          date    not null,
+  llave                  text    not null,      -- normalizada: sin espacios y en mayúsculas ('' si venía vacía)
+  cosecha                date,
+  canal                  text,
+  modalidad_resumen      text,
+  nombre_mod             text,
+  clasificacion_credito  text,
+  pagare                 numeric,               -- "$ Pagaré"
+  cuota                  numeric,               -- "$ Cuota"
+  rango_edades           text,
+  asesor                 text,
+  correo                 text,
+  celular                text,
+  pd                     text,
+  forma_pago             text,
+  primera_cuota          date,                  -- fecha de corte
+  lugar_trabajo          text,
+  capacidad_descuento    text,
+  monto_disponible       numeric,
+  identificacion         text,
+  comentario             text,
+  pagos                  numeric,               -- 1.0 = 100 %
+  fecha_promesa          date,                  -- 1990-01-01 (relleno) se guarda como NULL
+  estatus_promesa        text    not null default '',
+  primary key (carga_id, fila)
+);
+
+create table if not exists public.gestiones (
+  carga_id                   bigint  not null references public.cargas (id) on delete cascade,
+  orden                      integer not null,  -- orden original del archivo (Fecha_Gestion = primera gestión)
+  fecha_corte                timestamp not null,
+  indice                     text,
+  credito                    text,
+  llave                      text    not null,  -- Credito sin "_", sin espacios y en mayúsculas
+  nit_cliente                text,
+  nombre_cliente             text,
+  saldo_credito              numeric,
+  codigo_accion              text,
+  codigo_resultado           text,
+  usuario_registro           text,
+  fecha_actividad            date,
+  fecha_promesa              date,
+  monto_promesa              numeric,
+  supervisor_gestion         text,
+  fecha_completa             timestamp,         -- segunda "Fecha Actividad" del archivo (fecha y hora)
+  comentarios                text    not null default '',
+  razon_mora                 text,
+  causa_no_pago              text,
+  estatus_promesa            text,
+  se_envio_correo_explicito  text,              -- columna "¿Se envió correo?" si el archivo la trae
+  primary key (carga_id, orden)
+);
+
+create index if not exists cuentas_fecha_listado_idx on public.cuentas (fecha_listado);
+create index if not exists cuentas_llave_idx        on public.cuentas (llave);
+create index if not exists gestiones_llave_idx      on public.gestiones (llave);
+create index if not exists cargas_tipo_fecha_idx    on public.cargas (tipo, fecha_archivo desc);
+
+-- ───────────── Seguridad (RLS) ─────────────
+-- Por ahora el sitio NO tiene login: el rol "anon" (clave pública del sitio) solo puede LEER.
+-- Nadie puede escribir con la clave anon; el script `npm run cargar` usa la service_role key (ignora RLS).
+-- Cuando se agregue el login, cambie "to anon, authenticated" por "to authenticated" en las 3 políticas.
+
+alter table public.cargas    enable row level security;
+alter table public.cuentas   enable row level security;
+alter table public.gestiones enable row level security;
+
+drop policy if exists "lectura cargas"    on public.cargas;
+drop policy if exists "lectura cuentas"   on public.cuentas;
+drop policy if exists "lectura gestiones" on public.gestiones;
+
+create policy "lectura cargas"    on public.cargas    for select to anon, authenticated using (true);
+create policy "lectura cuentas"   on public.cuentas   for select to anon, authenticated using (true);
+create policy "lectura gestiones" on public.gestiones for select to anon, authenticated using (true);
+
+grant select on public.cargas, public.cuentas, public.gestiones to anon, authenticated;
+revoke insert, update, delete, truncate on public.cargas, public.cuentas, public.gestiones from anon, authenticated;

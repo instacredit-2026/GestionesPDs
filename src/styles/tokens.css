@@ -1,0 +1,104 @@
+/* ==========================================================================
+   TOKENS — Sistema de diseño Instacredit
+   Cambia estos valores para ajustar toda la interfaz.
+   ========================================================================== */
+:root {
+  /* ---- Color: marca ---- */
+  --ic-primary:          #4B9D45;  /* Verde Pantone 362 C */
+  --ic-primary-hover:    #3F8A3A;
+  --ic-primary-active:   #33752F;
+  --ic-primary-disabled: #A9D5A0;
+  --ic-primary-soft:     #E4F1E2;
+  --ic-on-primary:       #FFFFFF;
+
+  /* ---- Color: paleta Instacredit (Libro de Marca + "Soy Prestamito") ---- */
+  --ic-verde:            #4B9D45;
+  --ic-navy:             #06255B;
+  --ic-navy-2:           #0B3275;  /* navy un poco más claro, para hover */
+  --ic-lima:             #93BF02;
+  --ic-cielo:            #00A4E0;
+  --ic-amarillo:         #F2C20C;
+  --ic-naranja:          #F5821F;
+  --ic-rojo:             #EE232E;  /* solo alertas */
+
+  /* ---- Color: superficies ---- */
+  --ic-bg:               #F2F4F7;  /* fondo del contenido */
+  --ic-surface:          #FFFFFF;  /* sidebar, tarjetas */
+  --ic-surface-alt:      #F6F8FA;  /* dropzone, filas zebra */
+  --ic-input-bg:         #EAEEF4;  /* input filled */
+  --ic-nav-active:       #4B9D45;  /* item activo del menú */
+  --ic-nav-hover:        rgba(255, 255, 255, .08);
+
+  /* ---- Color: texto ---- */
+  --ic-text-strong:      #06255B;
+  --ic-text:             #333740;
+  --ic-text-muted:       #5B6170;
+  --ic-text-disabled:    #9A9A9A;
+
+  /* ---- Color: bordes ---- */
+  --ic-border:           #D9DDE4;
+  --ic-border-strong:    #9AA6C4;
+
+  /* ---- Color: estados ---- */
+  --ic-success:          #33752F;
+  --ic-success-bg:       #E4F1E2;
+  --ic-warning:          #A8530B;
+  --ic-warning-bg:       #FEEEDF;
+  --ic-danger:           #C41620;
+  --ic-danger-bg:        #FDE7E8;
+  --ic-info:             #00739E;
+  --ic-info-bg:          #E0F3FB;
+
+  /* ---- Tipografía ---- */
+  --ic-font:             Arial, "Helvetica Neue", Helvetica, sans-serif;            /* cuerpo */
+  --ic-font-display:     "Inter Tight", Arial, sans-serif;                          /* títulos y cifras */
+  --ic-fs-xs:   0.75rem;   /* 12px */
+  --ic-fs-sm:   0.875rem;  /* 14px */
+  --ic-fs-md:   1rem;      /* 16px */
+  --ic-fs-lg:   1.25rem;   /* 20px */
+  --ic-fs-xl:   1.5rem;    /* 24px */
+  --ic-fs-2xl:  2rem;      /* 32px — títulos de sección */
+  --ic-fw-regular: 400;
+  --ic-fw-medium:  500;
+  --ic-fw-bold:    700;
+  --ic-lh:         1.5;
+
+  /* ---- Espaciado (base 4px) ---- */
+  --ic-space-1:  4px;
+  --ic-space-2:  8px;
+  --ic-space-3:  12px;
+  --ic-space-4:  16px;
+  --ic-space-5:  20px;
+  --ic-space-6:  24px;
+  --ic-space-8:  32px;
+  --ic-space-10: 40px;
+  --ic-space-12: 48px;
+  --ic-space-16: 64px;
+
+  /* ---- Radios ---- */
+  --ic-radius-sm: 4px;
+  --ic-radius:    6px;   /* botones, inputs */
+  --ic-radius-lg: 12px;  /* tarjetas, dropzone */
+  --ic-radius-xl: 16px;
+
+  /* ---- Sombras ---- */
+  --ic-shadow-sm: 0 1px 3px rgba(6, 37, 91, .08);
+  --ic-shadow:    0 4px 12px rgba(6, 37, 91, .10);
+  --ic-shadow-lg: 0 12px 32px rgba(6, 37, 91, .16);
+  --ic-focus-ring: 0 0 0 3px rgba(75, 157, 69, .40);
+
+  /* ---- Layout ---- */
+  --ic-header-h:   64px;
+  --ic-sidebar-w:  280px;
+  --ic-content-max: 1200px;
+
+  /* ---- Movimiento ---- */
+  --ic-transition: 180ms ease;
+
+  /* ---- Capas ---- */
+  --ic-z-deco:     0;
+  --ic-z-content:  1;
+  --ic-z-sidebar:  900;
+  --ic-z-overlay:  950;
+  --ic-z-header:   1000;
+}

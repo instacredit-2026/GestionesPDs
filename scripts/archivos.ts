@@ -1,0 +1,94 @@
+/**
+ * Lectura de los archivos de la carpeta INPUT desde el disco (solo Node: lo usan cargar.ts y verificar.ts).
+ */
+
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+import iconv from 'iconv-lite';
+import * as XLSX from 'xlsx';
+import { ErrorEntrada, parsearCuentas, parsearGestiones } from '../src/lib/lectura';
+import type { Cuenta, Gestion, TipoCarga } from '../src/lib/tipos';
+
+export const CARPETA_PROYECTO = path.resolve(import.meta.dirname, '..');
+export const CARPETA_ENTRADA = path.join(CARPETA_PROYECTO, 'INPUT');
+export const CARPETA_CUENTAS = path.join(CARPETA_ENTRADA, 'Listado de cuentas en PD');
+export const CARPETA_GESTIONES = path.join(CARPETA_ENTRADA, 'GestionesMacroConsolidado');
+
+export interface ArchivoEntrada {
+  tipo: TipoCarga;
+  ruta: string;
+  nombre: string;
+  /** "AAAA-MM-DD hh:mm:ss" tomada del nombre del archivo. */
+  fecha: string;
+}
+
+/** "Listado de cuentas en PD 2026-11-20.xlsx" */
+const RE_CUENTAS = /(\d{4})-(\d{2})-(\d{2})\.xlsx$/i;
+/** "GestionMacroConsolidado_19112026093148.txt", "GestionesMacroPTY_09122026110320.txt" (ddmmaaaa[hhmmss]) */
+const RE_GESTIONES = /_(\d{2})(\d{2})(\d{4})(?:(\d{2})(\d{2})(\d{2}))?\.txt$/i;
+
+export function fechaEnNombre(nombre: string, tipo: TipoCarga): string | null {
+  if (tipo === 'cuentas') {
+    const m = RE_CUENTAS.exec(nombre);
+    return m ? `${m[1]}-${m[2]}-${m[3]} 00:00:00` : null;
+  }
+  const m = RE_GESTIONES.exec(nombre);
+  return m ? `${m[3]}-${m[2]}-${m[1]} ${m[4] ?? '00'}:${m[5] ?? '00'}:${m[6] ?? '00'}` : null;
+}
+
+/** Lista los archivos de INPUT con fecha válida en el nombre (ignora temporales "~$" y archivos sin fecha). */
+export function listarArchivos(): { archivos: ArchivoEntrada[]; ignorados: string[] } {
+  const archivos: ArchivoEntrada[] = [];
+  const ignorados: string[] = [];
+  for (const [tipo, carpeta] of [
+    ['cuentas', CARPETA_CUENTAS],
+    ['gestiones', CARPETA_GESTIONES],
+  ] as const) {
+    let nombres: string[] = [];
+    try {
+      nombres = readdirSync(carpeta);
+    } catch {
+      throw new ErrorEntrada(`No existe la carpeta ${carpeta}.`);
+    }
+    for (const nombre of nombres) {
+      const ruta = path.join(carpeta, nombre);
+      if (nombre.startsWith('~$') || !statSync(ruta).isFile()) continue;
+      const fecha = fechaEnNombre(nombre, tipo);
+      if (fecha) archivos.push({ tipo, ruta, nombre, fecha });
+      else ignorados.push(nombre);
+    }
+  }
+  archivos.sort((a, b) => a.tipo.localeCompare(b.tipo) || a.fecha.localeCompare(b.fecha));
+  return { archivos, ignorados };
+}
+
+/** Quita los bytes NUL y decodifica en UTF-8; si no es UTF-8 válido, en cp850 (DOS), como exporta el sistema. */
+export function decodificar(bytes: Buffer): string {
+  const limpio = Buffer.from(bytes.filter((b) => b !== 0));
+  try {
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(limpio);
+  } catch {
+    return iconv.decode(limpio, 'cp850');
+  }
+}
+
+function leerBytes(ruta: string): Buffer {
+  try {
+    return readFileSync(ruta);
+  } catch (e) {
+    const code = (e as NodeJS.ErrnoException).code;
+    if (code === 'EBUSY' || code === 'EPERM') throw new ErrorEntrada(`No se pudo abrir ${ruta} (¿está abierto en Excel?).`);
+    throw e;
+  }
+}
+
+export function leerGestiones(a: ArchivoEntrada): { filas: Gestion[]; advertencias: string[] } {
+  return parsearGestiones(decodificar(leerBytes(a.ruta)), a.nombre, a.fecha);
+}
+
+export function leerCuentas(a: ArchivoEntrada): { filas: Cuenta[]; advertencias: string[] } {
+  const libro = XLSX.read(leerBytes(a.ruta), { type: 'buffer', cellDates: false });
+  const hoja = libro.Sheets[libro.SheetNames[0]];
+  const tabla = XLSX.utils.sheet_to_json<unknown[]>(hoja, { header: 1, raw: true, defval: null, blankrows: false });
+  return parsearCuentas(tabla, a.nombre, a.fecha.slice(0, 10));
+}

@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+.env
+.env.local
+*.tsbuildinfo
+next-env.d.ts
+
+# Datos de entrada (información personal de clientes): no se versionan
+INPUT/**/*.txt
+INPUT/**/*.xlsx

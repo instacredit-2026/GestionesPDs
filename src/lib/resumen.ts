@@ -1,0 +1,169 @@
+/**
+ * Secciones del resumen (port de construir_secciones en resumen_cuentas/resumen.py).
+ * Aquí solo están los valores; el sitio los recalcula al cambiar cualquier parámetro.
+ */
+
+import type { CuentaCalculada } from './calculos';
+import type { Parametros } from './tipos';
+
+export interface Fila {
+  /** Identificador de la fila (mismos ids que resumen.py: total, con_fg, g0…, nc, corte, prom, venc…). */
+  id: string;
+  concepto: string;
+  valor: number;
+  /** id de la fila sobre la que se calcula el %; undefined = sin %. */
+  base?: string;
+  /** 0 = principal, 1 = "de ellas". */
+  nivel?: 0 | 1;
+  formato?: 'entero' | 'decimal';
+  /** Celda adicional (Total gestiones en la sección de cantidad de gestiones). */
+  extraId?: string;
+  extraValor?: number;
+  total?: boolean;
+}
+
+export interface Seccion {
+  id: string;
+  titulo: string;
+  encabezados: string[];
+  filas: Fila[];
+}
+
+export const ENCABEZADOS = ['Concepto', 'Cantidad', '%', 'Base del %'];
+export const ENCABEZADOS_GESTIONES = ['Concepto', 'Cuentas', '% de cuentas', 'Base del %', 'Total gestiones'];
+
+const contar = <T>(xs: T[], f: (x: T) => boolean) => xs.reduce((n, x) => n + (f(x) ? 1 : 0), 0);
+
+export function construirSecciones(cuentas: CuentaCalculada[], p: Parametros): Seccion[] {
+  const d = cuentas.filter((c) => c.llave !== '');
+  const total = d.length;
+  const secciones: Seccion[] = [];
+
+  // 1 ─ Cuentas con fecha de gestión
+  const conFg = contar(d, (c) => c.tiene_fecha_gestion);
+  secciones.push({
+    id: 'cobertura',
+    titulo: 'Cuentas con fecha de gestión',
+    encabezados: ENCABEZADOS,
+    filas: [
+      { id: 'total', concepto: 'Total de cuentas', valor: total, base: 'total', total: true },
+      { id: 'con_fg', concepto: 'Con fecha de gestión', valor: conFg, base: 'total' },
+      { id: 'sin_fg', concepto: 'Sin fecha de gestión', valor: total - conFg, base: 'total' },
+    ],
+  });
+
+  // 2 ─ Cantidad de gestiones por cuenta
+  const filasG: Fila[] = [];
+  for (let k = 0; k < 4; k++) {
+    const n = contar(d, (c) => c.cantidad_gestiones === k);
+    filasG.push({
+      id: `g${k}`, concepto: k === 1 ? '1 gestión' : `${k} gestiones`, valor: n, base: 'g_total',
+      extraId: `tg${k}`, extraValor: k * n,
+    });
+  }
+  const mas4 = d.filter((c) => c.cantidad_gestiones >= 4);
+  filasG.push({
+    id: 'g4', concepto: '4 o más gestiones', valor: mas4.length, base: 'g_total',
+    extraId: 'tg4', extraValor: mas4.reduce((s, c) => s + c.cantidad_gestiones, 0),
+  });
+  const totalGestiones = d.reduce((s, c) => s + c.cantidad_gestiones, 0);
+  filasG.push({
+    id: 'g_total', concepto: 'Total', valor: total, base: 'g_total', total: true,
+    extraId: 'tg_total', extraValor: totalGestiones,
+  });
+  filasG.push({
+    id: 'g_prom', concepto: 'Promedio de gestiones por cuenta', valor: total ? totalGestiones / total : 0,
+    formato: 'decimal',
+  });
+  secciones.push({ id: 'gestiones', titulo: 'Cantidad de gestiones por cuenta', encabezados: ENCABEZADOS_GESTIONES, filas: filasG });
+
+  // 3 ─ Cumplimiento de pagos
+  const noCumple = (c: CuentaCalculada) => c.pagos !== null && c.pagos < p.umbralPagos;
+  const nc = contar(d, noCumple);
+  const ncFg = contar(d, (c) => noCumple(c) && c.tiene_fecha_gestion);
+  const umbral = `${Math.round(p.umbralPagos * 100)} %`;
+  secciones.push({
+    id: 'pagos',
+    titulo: `Cuentas que NO cumplen el ${umbral} de pagos`,
+    encabezados: ENCABEZADOS,
+    filas: [
+      { id: 'nc', concepto: 'No cumplen (Pagos < umbral)', valor: nc, base: 'total' },
+      { id: 'nc_fg', concepto: 'Con fecha de gestión', valor: ncFg, base: 'nc', nivel: 1 },
+      { id: 'nc_sfg', concepto: 'Sin fecha de gestión', valor: nc - ncFg, base: 'nc', nivel: 1 },
+      { id: 'si', concepto: 'Sí cumplen', valor: total - nc, base: 'total' },
+    ],
+  });
+
+  // 4 ─ Corte <= fecha límite y correo
+  const corte = (c: CuentaCalculada) => c.primera_cuota !== null && c.primera_cuota <= p.fechaLimiteCorte;
+  const nCorte = contar(d, corte);
+  const nCorteCorreo = contar(d, (c) => corte(c) && c.se_envio_correo);
+  secciones.push({
+    id: 'corte',
+    titulo: 'Corte ≤ fecha límite y gestión por correo',
+    encabezados: ENCABEZADOS,
+    filas: [
+      { id: 'corte', concepto: 'Cuentas con corte ≤ fecha límite', valor: nCorte, base: 'total' },
+      { id: 'corte_correo', concepto: 'Gestionadas con correo', valor: nCorteCorreo, base: 'corte', nivel: 1 },
+      { id: 'corte_sin', concepto: 'Sin correo', valor: nCorte - nCorteCorreo, base: 'corte', nivel: 1 },
+    ],
+  });
+
+  // (La sección "Gestión comercial" de resumen.py requiere INPUT C, que todavía no se carga.)
+
+  // 5 ─ Promesas en el rango [desde, hasta]
+  const nProm = contar(d, (c) => c.promesa_en_rango);
+  const nPromG = contar(d, (c) => c.promesa_en_rango && c.tiene_fecha_gestion);
+  secciones.push({
+    id: 'promesas',
+    titulo: 'Promesas en el rango de fechas',
+    encabezados: ENCABEZADOS,
+    filas: [
+      { id: 'prom', concepto: 'Cuentas con promesa en el rango', valor: nProm, base: 'total' },
+      { id: 'prom_g', concepto: 'Gestionadas (con fecha de gestión)', valor: nPromG, base: 'prom', nivel: 1 },
+      { id: 'prom_sg', concepto: 'Sin gestionar', valor: nProm - nPromG, base: 'prom', nivel: 1 },
+    ],
+  });
+
+  // 6 ─ Promesas vencidas y Codigo Accion VCD / VOC
+  const nVenc = contar(d, (c) => c.estatus_promesa.toUpperCase() === 'VENCIDA');
+  const nVencCod = contar(d, (c) => c.vencida_con_vcd_voc === true);
+  secciones.push({
+    id: 'vencidas',
+    titulo: 'Promesas vencidas y código de acción VCD / VOC',
+    encabezados: ENCABEZADOS,
+    filas: [
+      { id: 'venc', concepto: 'Cuentas con promesa vencida', valor: nVenc, base: 'total' },
+      { id: 'venc_cod', concepto: 'Con código de acción VCD o VOC', valor: nVencCod, base: 'venc', nivel: 1 },
+      { id: 'venc_sin', concepto: 'Sin código VCD / VOC', valor: nVenc - nVencCod, base: 'venc', nivel: 1 },
+    ],
+  });
+
+  return secciones;
+}
+
+/** Diccionario id → valor (incluye las celdas extra), como `v` y `extra` en correo_txt.py. */
+export function valoresPorId(secciones: Seccion[]): Record<string, number> {
+  const v: Record<string, number> = {};
+  for (const s of secciones) {
+    for (const f of s.filas) {
+      v[f.id] = f.valor;
+      if (f.extraId !== undefined && f.extraValor !== undefined) v[f.extraId] = f.extraValor;
+    }
+  }
+  return v;
+}
+
+/** Porcentaje de una fila sobre su base (null si no lleva %). */
+export function porcentaje(fila: Fila, v: Record<string, number>): number | null {
+  if (!fila.base) return null;
+  const base = v[fila.base];
+  return base ? fila.valor / base : 0;
+}
+
+/** Entero con separador de miles de punto: 1.234. */
+export const fmtEntero = (n: number) => String(Math.trunc(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+/** Porcentaje con coma decimal: 70,7 %. */
+export const fmtPct = (parte: number, base: number) =>
+  `${(base ? (parte / base) * 100 : 0).toFixed(1).replace('.', ',')} %`;
