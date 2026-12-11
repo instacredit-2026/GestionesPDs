@@ -263,3 +263,156 @@
   .ic-kpi__valor { font-size: 2.1rem; }
   .ic-barras__fila { grid-template-columns: 100px 1fr 70px; }
 }
+
+/* ---------- Usuario en el header ---------- */
+.ic-header__user {
+  display: flex;
+  align-items: center;
+  gap: var(--ic-space-2);
+  min-width: 0;
+  margin-left: calc(-1 * var(--ic-space-4));
+}
+.ic-header__email {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--ic-fs-sm);
+  opacity: .92;
+}
+.ic-header__user .ic-icon-btn:disabled { opacity: .6; cursor: progress; }
+
+/* ---------- Indicador de carga ---------- */
+.ic-spinner {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border: 2px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: ic-spin 700ms linear infinite;
+}
+@keyframes ic-spin { to { transform: rotate(360deg); } }
+
+.ic-appear { animation: ic-appear 240ms ease both; }
+@keyframes ic-appear {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ---------- Login ---------- */
+.ic-login {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--ic-space-6) var(--ic-space-4);
+  overflow: hidden;
+  background: var(--ic-bg);
+}
+.ic-login--cargando { color: var(--ic-primary); }
+.ic-login--cargando .ic-spinner { width: 32px; height: 32px; border-width: 3px; }
+/* Tarjeta de dos paneles: marca (navy, con Prestamito) + formulario. */
+.ic-login__panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  max-width: 880px;
+  overflow: hidden;
+  border-radius: var(--ic-radius-xl);
+  background: var(--ic-surface);
+  box-shadow: var(--ic-shadow-lg);
+}
+.ic-login__brand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ic-space-2);
+  padding: var(--ic-space-6);
+  overflow: hidden;
+  background: var(--ic-navy);
+  color: #fff;
+}
+/* El hilo de marca cierra el panel por abajo, como en el header. */
+.ic-login__brand::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--ic-verde) 0%, var(--ic-lima) 60%, var(--ic-cielo) 100%);
+}
+.ic-login__hilo {
+  position: absolute;
+  right: -90px;
+  bottom: -110px;
+  width: 360px;
+  max-width: none;
+  opacity: .35;
+  pointer-events: none;
+}
+.ic-login__logo { position: relative; align-self: flex-start; height: 36px; width: auto; max-width: 100%; object-fit: contain; }
+.ic-login__app {
+  position: relative;
+  margin: 0;
+  font-family: var(--ic-font-display);
+  font-size: var(--ic-fs-md);
+  font-weight: 600;
+  color: var(--ic-lima);
+}
+.ic-login__claim {
+  position: relative;
+  display: none;
+  margin: var(--ic-space-4) 0 0;
+  max-width: 14ch;
+  font-family: var(--ic-font-display);
+  font-size: var(--ic-fs-2xl);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.ic-login__mascota { position: relative; display: none; }
+.ic-login__card {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: var(--ic-space-4);
+  padding: var(--ic-space-6);
+}
+.ic-login__title { margin: 0; font-size: var(--ic-fs-2xl); font-weight: 800; letter-spacing: -0.02em; }
+.ic-login__lead { margin: 0; }
+@media (min-width: 768px) {
+  .ic-login__panel { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); min-height: 520px; }
+  .ic-login__brand { padding: var(--ic-space-10) var(--ic-space-8) 0; }
+  .ic-login__claim { display: block; }
+  .ic-login__mascota {
+    display: block;
+    width: 220px;
+    height: auto;
+    margin: auto auto 0;
+    align-self: center;
+  }
+  .ic-login__card { padding: var(--ic-space-10); }
+}
+.ic-login__clave .ic-input { padding-right: 56px; }
+.ic-login__ver {
+  position: absolute;
+  top: 50%;
+  right: var(--ic-space-2);
+  transform: translateY(-50%);
+  color: var(--ic-text-muted);
+}
+.ic-login__ver:hover { background: var(--ic-surface-alt); color: var(--ic-text-strong); }
+.ic-login__submit { width: 100%; margin-top: var(--ic-space-2); }
+.ic-login__submit:disabled { opacity: .7; cursor: progress; }
+
+@media (max-width: 599.98px) {
+  .ic-header__email { display: none; }
+  .ic-header__user { margin-left: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ic-appear { animation: none; }
+  .ic-spinner { animation-duration: 1.6s; }
+}

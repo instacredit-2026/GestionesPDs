@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { DatosProvider } from './DatosProvider';
 import { asset } from '@/lib/ruta';
+import { useSesion } from '@/lib/sesion';
 
 const MENU = [
   { href: '/', texto: 'Resumen', icono: 'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z' },
@@ -24,6 +25,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   const ruta = usePathname();
   const [colapsado, setColapsado] = useState(false);
   const [abierto, setAbierto] = useState(false);
+  const { usuario, salir } = useSesion();
+  const [saliendo, setSaliendo] = useState(false);
+  async function cerrarSesion() {
+    setSaliendo(true);
+    try {
+      await salir(); // Protegido vuelve al login y la aplicación se desmonta
+    } finally {
+      setSaliendo(false);
+    }
+  }
   const activo = (href: string) => (href === '/' ? ruta === '/' : ruta.startsWith(href.replace(/\/$/, '')));
 
   function alternarMenu() {
@@ -52,6 +63,25 @@ export function AppShell({ children }: { children: ReactNode }) {
         </button>
         <div className="ic-header__spacer" />
         <span className="ic-header__slogan">¡Apoyándote siempre!</span>
+        {usuario && (
+          <div className="ic-header__user">
+            <span className="ic-header__email" title={usuario.email}>
+              {usuario.nombre || usuario.email}
+            </span>
+            <button
+              type="button"
+              className="ic-icon-btn"
+              onClick={cerrarSesion}
+              disabled={saliendo}
+              aria-label="Cerrar sesión"
+              title="Cerrar sesión"
+            >
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M10.09 15.59 11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5c-1.11 0-2 .9-2 2v4h2V5h14v14H5v-4H3v4c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z" />
+              </svg>
+            </button>
+          </div>
+        )}
       </header>
 
       <aside className="ic-sidebar" aria-label="Navegación principal">

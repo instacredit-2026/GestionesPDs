@@ -4,9 +4,15 @@ import type { Carga, Cuenta, Gestion } from './tipos';
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-/** Cliente de solo lectura (clave pública "anon"). null si faltan las variables de entorno. */
+/**
+ * Cliente único de Supabase (solo navegador, clave pública "anon"). null si faltan las variables de entorno.
+ * La sesión del usuario se guarda en localStorage y se renueva sola; las consultas viajan con su token,
+ * así que RLS solo deja leer a usuarios autenticados.
+ */
 export const supabase: SupabaseClient | null =
-  URL && ANON ? createClient(URL, ANON, { auth: { persistSession: false } }) : null;
+  URL && ANON
+    ? createClient(URL, ANON, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } })
+    : null;
 
 const PAGINA = 1000; // Supabase devuelve como máximo 1000 filas por consulta
 

@@ -79,9 +79,9 @@ create index if not exists gestiones_llave_idx      on public.gestiones (llave);
 create index if not exists cargas_tipo_fecha_idx    on public.cargas (tipo, fecha_archivo desc);
 
 -- ───────────── Seguridad (RLS) ─────────────
--- Por ahora el sitio NO tiene login: el rol "anon" (clave pública del sitio) solo puede LEER.
--- Nadie puede escribir con la clave anon; el script `npm run cargar` usa la service_role key (ignora RLS).
--- Cuando se agregue el login, cambie "to anon, authenticated" por "to authenticated" en las 3 políticas.
+-- Solo los usuarios con sesión (Supabase Auth, rol "authenticated") pueden LEER; "anon" no tiene acceso.
+-- Los usuarios se crean a mano en Supabase → Authentication → Users.
+-- Nadie puede escribir desde el sitio; el script `npm run cargar` usa la service_role key (ignora RLS).
 
 alter table public.cargas    enable row level security;
 alter table public.cuentas   enable row level security;
@@ -91,9 +91,10 @@ drop policy if exists "lectura cargas"    on public.cargas;
 drop policy if exists "lectura cuentas"   on public.cuentas;
 drop policy if exists "lectura gestiones" on public.gestiones;
 
-create policy "lectura cargas"    on public.cargas    for select to anon, authenticated using (true);
-create policy "lectura cuentas"   on public.cuentas   for select to anon, authenticated using (true);
-create policy "lectura gestiones" on public.gestiones for select to anon, authenticated using (true);
+create policy "lectura cargas"    on public.cargas    for select to authenticated using (true);
+create policy "lectura cuentas"   on public.cuentas   for select to authenticated using (true);
+create policy "lectura gestiones" on public.gestiones for select to authenticated using (true);
 
-grant select on public.cargas, public.cuentas, public.gestiones to anon, authenticated;
-revoke insert, update, delete, truncate on public.cargas, public.cuentas, public.gestiones from anon, authenticated;
+revoke all on public.cargas, public.cuentas, public.gestiones from anon;
+grant select on public.cargas, public.cuentas, public.gestiones to authenticated;
+revoke insert, update, delete, truncate on public.cargas, public.cuentas, public.gestiones from authenticated;

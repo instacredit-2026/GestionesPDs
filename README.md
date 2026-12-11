@@ -57,10 +57,19 @@ coinciden con el proyecto Python en las 9 fechas de INPUT.
 
 `npm run build` genera la carpeta `out/` (HTML/JS estático) que se puede subir a cualquier hosting estático.
 
-> **Importante – datos personales:** el sitio todavía no tiene login. La clave `anon` va dentro del
-> JavaScript, así que cualquiera que abra el sitio publicado podría leer los datos. Hasta agregar el
-> login, úselo solo en local (`npm run dev`). Para el login: activar Supabase Auth y cambiar en
-> `supabase/schema.sql` las políticas `to anon, authenticated` por `to authenticated`.
+## Login y usuarios
+
+El sitio pide correo y contraseña (Supabase Auth). Sin sesión, RLS no deja leer ninguna tabla: la clave
+`anon` del JavaScript sola no da acceso a los datos.
+
+- **Aplicar la seguridad** (una vez): en Supabase → SQL Editor, ejecutar
+  `supabase/migrations/20261211010000_lectura_solo_autenticados.sql` (o volver a correr `schema.sql`).
+- **Cerrar el registro público:** Authentication → Sign In / Providers → desactivar
+  *Allow new users to sign up* (el proveedor Email queda activo).
+- **Crear un usuario:** Authentication → Users → *Add user* → *Create new user*, con correo y contraseña y
+  marcando *Auto Confirm User*. Opcional: en el usuario, *User Metadata* `{"nombre": "Ana Pérez"}` para
+  que el header muestre el nombre en vez del correo.
+- **Quitar el acceso:** borrar el usuario (o bloquearlo) en Authentication → Users.
 
 ## Estructura
 
