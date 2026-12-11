@@ -1,11 +1,11 @@
 /* ==========================================================================
    BASE — reset, tipografía y utilidades
    ========================================================================== */
-/* Inter Tight (SIL OFL), la tipografía de marca para títulos y cifras. Se sirve desde public/fonts. */
-@font-face { font-family: "Inter Tight"; src: url("/fonts/InterTight-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Inter Tight"; src: url("/fonts/InterTight-SemiBold.ttf") format("truetype"); font-weight: 600; font-display: swap; }
-@font-face { font-family: "Inter Tight"; src: url("/fonts/InterTight-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
-@font-face { font-family: "Inter Tight"; src: url("/fonts/InterTight-ExtraBold.ttf") format("truetype"); font-weight: 800; font-display: swap; }
+/* Inter Tight (SIL OFL), la tipografía de marca para títulos y cifras. Next las empaqueta desde public/fonts. */
+@font-face { font-family: "Inter Tight"; src: url("../../public/fonts/InterTight-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Inter Tight"; src: url("../../public/fonts/InterTight-SemiBold.ttf") format("truetype"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Inter Tight"; src: url("../../public/fonts/InterTight-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Inter Tight"; src: url("../../public/fonts/InterTight-ExtraBold.ttf") format("truetype"); font-weight: 800; font-display: swap; }
 
 *, *::before, *::after { box-sizing: border-box; }
 

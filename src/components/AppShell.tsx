@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { DatosProvider } from './DatosProvider';
+import { asset } from '@/lib/ruta';
 
 const MENU = [
   { href: '/', texto: 'Resumen', icono: 'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z' },
@@ -35,7 +36,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header className="ic-header">
         <Link href="/" className="ic-header__brand" aria-label="Gestiones PD · Inicio">
           {/* eslint-disable-next-line @next/next/no-img-element -- sitio estático, imagen local */}
-          <img src="/marca/logo_claro.png" alt="Instacredit" />
+          <img src={asset('/marca/logo_claro.png')} alt="Instacredit" />
           <span className="ic-header__app">Gestiones PD</span>
         </Link>
         <button
@@ -76,7 +77,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
         <div className="ic-sidebar__mascota" aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/marca/prestamito_senalando.png" alt="" />
+          <img src={asset('/marca/prestamito_senalando.png')} alt="" />
           <p>Cada gestión Impacta Vidas</p>
         </div>
       </aside>
@@ -89,7 +90,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <footer className="ic-footer">
           <span>Gestiones PD · cuentas en PD y gestiones de cobro</span>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/marca/logo_claro.png" alt="Instacredit" />
+          <img src={asset('/marca/logo_claro.png')} alt="Instacredit" />
           <span className="ic-footer__slogan">© {new Date().getFullYear()} · ¡Apoyándote siempre!</span>
         </footer>
       </main>

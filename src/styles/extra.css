@@ -154,8 +154,8 @@
   border-radius: var(--ic-radius-xl);
   color: #fff;
   background:
-    url("/marca/hilo_esquina_lima.png") right -40px top -70px / 340px no-repeat,
-    url("/marca/patron_rombos_blanco.png") center / 420px repeat,
+    url("../../public/marca/hilo_esquina_lima.png") right -40px top -70px / 340px no-repeat,
+    url("../../public/marca/patron_rombos_blanco.png") center / 420px repeat,
     linear-gradient(120deg, var(--ic-navy) 0%, var(--ic-navy) 55%, var(--ic-navy-2) 100%);
   box-shadow: var(--ic-shadow);
 }

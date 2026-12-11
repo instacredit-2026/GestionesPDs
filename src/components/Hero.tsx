@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { asset } from '@/lib/ruta';
 
 type Mascota = 'prestamito_calculadora' | 'prestamito_leyendo' | 'prestamito_pensando' | 'prestamito_senalando';
 
@@ -28,7 +29,7 @@ export function Hero({
         {children && <div className="ic-hero__acciones">{children}</div>}
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element -- sitio estático, imagen local */}
-      <img className="ic-hero__mascota" src={`/marca/${mascota}.png`} alt="" aria-hidden="true" />
+      <img className="ic-hero__mascota" src={asset(`/marca/${mascota}.png`)} alt="" aria-hidden="true" />
     </header>
   );
 }

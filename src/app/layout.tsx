@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { AppShell } from '@/components/AppShell';
+import { asset } from '@/lib/ruta';
 import '@/styles/tokens.css';
 import '@/styles/base.css';
 import '@/styles/layout.css';
@@ -16,8 +17,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="es">
       <head>
-        <link rel="icon" href="/marca/isotipo_full.png" />
-        <link rel="preload" href="/fonts/InterTight-Bold.ttf" as="font" type="font/ttf" crossOrigin="" />
+        <link rel="icon" href={asset('/marca/isotipo_full.png')} />
       </head>
       <body>
         <AppShell>{children}</AppShell>
