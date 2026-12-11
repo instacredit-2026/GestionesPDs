@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import type { AuthError } from '@supabase/supabase-js';
 import { asset } from '@/lib/ruta';
+import type { Aviso } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
 
 /** Traduce los errores de Supabase Auth a mensajes para el usuario. */
@@ -16,7 +17,7 @@ function mensajeError(e: AuthError): string {
 }
 
 /** Pantalla de inicio de sesión (correo y contraseña). Las cuentas las crea el administrador en Supabase. */
-export function Login() {
+export function Login({ aviso }: { aviso: Aviso | null }) {
   const [email, setEmail] = useState('');
   const [clave, setClave] = useState('');
   const [verClave, setVerClave] = useState(false);
@@ -116,6 +117,12 @@ export function Login() {
               </svg>
             </button>
           </div>
+
+          {aviso && !error && (
+            <div role="alert" className={`ic-alert ic-alert--${aviso.tipo} ic-appear`}>
+              {aviso.texto}
+            </div>
+          )}
 
           {error && (
             <div role="alert" className="ic-alert ic-alert--danger ic-appear">

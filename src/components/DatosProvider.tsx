@@ -3,7 +3,8 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { PARAMETROS_DEFECTO, calcularColumnas, type ResultadoCalculo } from '@/lib/calculos';
 import { construirSecciones, type Seccion } from '@/lib/resumen';
-import { supabase, traerCargas, traerCuentas, traerGestiones } from '@/lib/supabase';
+import { useSesion } from '@/lib/sesion';
+import { ErrorSesion, supabase, traerCargas, traerCuentas, traerGestiones } from '@/lib/supabase';
 import type { Carga, Cuenta, Gestion, Parametros } from '@/lib/tipos';
 
 interface Estado {
@@ -51,6 +52,7 @@ function textoAviso(listado: Carga | null, gestiones: Carga | null): string | nu
 }
 
 export function DatosProvider({ children }: { children: ReactNode }) {
+  const { expirar } = useSesion();
   const [cargas, setCargas] = useState<Carga[]>([]);
   const [listadoId, setListadoId] = useState<number | null>(null);
   const [gestionesId, setGestionesId] = useState<number | null>(null);
@@ -88,6 +90,7 @@ export function DatosProvider({ children }: { children: ReactNode }) {
         else setCargando(false);
       })
       .catch((e: Error) => {
+        if (e instanceof ErrorSesion) return expirar(); // sin sesión válida: al login con el aviso
         setError(e.message);
         setCargando(false);
       });
@@ -106,7 +109,11 @@ export function DatosProvider({ children }: { children: ReactNode }) {
         setCuentas(c);
         setGestiones(g);
       })
-      .catch((e: Error) => vigente && setError(e.message))
+      .catch((e: Error) => {
+        if (!vigente) return;
+        if (e instanceof ErrorSesion) expirar();
+        else setError(e.message);
+      })
       .finally(() => vigente && setCargando(false));
     return () => {
       vigente = false;

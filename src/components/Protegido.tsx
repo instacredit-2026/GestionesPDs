@@ -15,7 +15,7 @@ export function Protegido({ children }: { children: ReactNode }) {
 }
 
 function Puerta({ children }: { children: ReactNode }) {
-  const { cargando, sesion } = useSesion();
+  const { cargando, sesion, aviso } = useSesion();
   if (cargando) {
     return (
       <div className="ic-login ic-login--cargando" role="status" aria-live="polite">
@@ -24,5 +24,5 @@ function Puerta({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  return sesion ? <AppShell>{children}</AppShell> : <Login />;
+  return sesion ? <AppShell>{children}</AppShell> : <Login aviso={aviso} />;
 }

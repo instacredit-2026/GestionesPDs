@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { createClient, type PostgrestError, type SupabaseClient } from '@supabase/supabase-js';
 import type { Carga, Cuenta, Gestion } from './tipos';
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -13,6 +13,23 @@ export const supabase: SupabaseClient | null =
   URL && ANON
     ? createClient(URL, ANON, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } })
     : null;
+
+/** La lectura falló porque no hay sesión válida (sin login, token vencido o revocado). */
+export class ErrorSesion extends Error {
+  constructor() {
+    super('Tu sesión no es válida o expiró. Inicia sesión de nuevo.');
+    this.name = 'ErrorSesion';
+  }
+}
+
+/**
+ * 42501: permiso denegado (rol anon, sin sesión). PGRST301/302/303: token ausente, inválido o vencido.
+ * Cualquier otro error se informa con el mensaje de Supabase.
+ */
+function fallo(que: string, e: PostgrestError): Error {
+  if (['42501', 'PGRST301', 'PGRST302', 'PGRST303'].includes(e.code) || /jwt/i.test(e.message)) return new ErrorSesion();
+  return new Error(`No se pudo leer ${que}: ${e.message}`);
+}
 
 const PAGINA = 1000; // Supabase devuelve como máximo 1000 filas por consulta
 
@@ -33,7 +50,7 @@ async function traerTodo<T>(tabla: 'cuentas' | 'gestiones', cargaId: number, ord
       .eq('carga_id', cargaId)
       .order(orden)
       .range(desde, desde + PAGINA - 1);
-    if (error) throw new Error(`No se pudo leer ${tabla}: ${error.message}`);
+    if (error) throw fallo(tabla, error);
     filas.push(...(data as T[]));
     if (data.length < PAGINA) return filas;
   }
@@ -41,7 +58,7 @@ async function traerTodo<T>(tabla: 'cuentas' | 'gestiones', cargaId: number, ord
 
 export async function traerCargas(): Promise<Carga[]> {
   const { data, error } = await cliente().from('cargas').select('*').order('fecha_archivo', { ascending: false });
-  if (error) throw new Error(`No se pudo leer la lista de archivos cargados: ${error.message}`);
+  if (error) throw fallo('la lista de archivos cargados', error);
   return (data as Carga[]).map((c) => ({ ...c, fecha_archivo: sinT(c.fecha_archivo)! }));
 }
 
