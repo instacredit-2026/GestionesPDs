@@ -105,6 +105,7 @@
 .ic-toolbar { flex-wrap: wrap; align-items: center; gap: var(--ic-space-4); margin-bottom: var(--ic-space-4); }
 .ic-chips { display: flex; flex-wrap: wrap; gap: var(--ic-space-2); }
 .ic-field--buscar { max-width: 360px; }
+.ic-field--pd { max-width: 220px; }
 /* Casilla con el mismo lenguaje que los campos: píldora blanca contorneada */
 .ic-check {
   display: inline-flex;

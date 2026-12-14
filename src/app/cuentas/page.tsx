@@ -64,7 +64,15 @@ export default function PaginaCuentas() {
   const listo = useListo();
   const [filtro, setFiltro] = useState<Filtro>('todas');
   const [buscar, setBuscar] = useState('');
+  const [tipoPd, setTipoPd] = useState('');
   const [pagina, setPagina] = useState(0);
+
+  // Tipos de PD presentes en el listado (1PD, 2PD, …), en orden.
+  const tiposPd = useMemo(
+    () => [...new Set((d.calculo?.cuentas ?? []).map((c) => (c.pd ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true })),
+    [d.calculo],
+  );
+  const pdElegido = tiposPd.includes(tipoPd) ? tipoPd : '';
 
   const filas = useMemo(() => {
     const f = FILTROS.find((x) => x.id === filtro)!.f;
@@ -73,9 +81,10 @@ export default function PaginaCuentas() {
       (c) =>
         c.llave !== '' &&
         f(c) &&
+        (!pdElegido || (c.pd ?? '').trim() === pdElegido) &&
         (!q || [c.llave, c.asesor, c.identificacion, c.canal].some((x) => (x ?? '').toUpperCase().includes(q))),
     );
-  }, [d.calculo, filtro, buscar]);
+  }, [d.calculo, filtro, buscar, pdElegido]);
   const paginas = Math.max(1, Math.ceil(filas.length / POR_PAGINA));
   const pag = Math.min(pagina, paginas - 1);
   const visibles = filas.slice(pag * POR_PAGINA, (pag + 1) * POR_PAGINA);
@@ -124,6 +133,27 @@ export default function PaginaCuentas() {
                 Buscar Llave, asesor, cédula
               </label>
             </div>
+            <div className="ic-field ic-field--pd">
+              <select
+                id="tipo-pd"
+                className="ic-select"
+                value={pdElegido}
+                onChange={(e) => {
+                  setTipoPd(e.target.value);
+                  setPagina(0);
+                }}
+              >
+                <option value="">Todos</option>
+                {tiposPd.map((t) => (
+                  <option key={t} value={t}>
+                    {t} · {(d.calculo?.cuentas ?? []).filter((c) => (c.pd ?? '').trim() === t).length} cuentas
+                  </option>
+                ))}
+              </select>
+              <label className="ic-field__label" htmlFor="tipo-pd">
+                Tipo de PD
+              </label>
+            </div>
             <div className="ic-chips" role="group" aria-label="Filtros">
               {FILTROS.map((x) => (
                 <button
@@ -147,6 +177,7 @@ export default function PaginaCuentas() {
               <thead>
                 <tr>
                   <th>Llave</th>
+                  <th>PD</th>
                   <th>Asesor</th>
                   <th>Canal</th>
                   <th>Corte</th>
@@ -164,6 +195,9 @@ export default function PaginaCuentas() {
                   <tr key={c.fila}>
                     <td>
                       <Link href={`/gestiones/?llave=${encodeURIComponent(c.llave)}`}>{c.llave}</Link>
+                    </td>
+                    <td>
+                      {c.pd && <span className="ic-badge ic-badge--info">{c.pd}</span>}
                     </td>
                     <td>{c.asesor}</td>
                     <td>{c.canal}</td>
@@ -188,7 +222,7 @@ export default function PaginaCuentas() {
                 ))}
                 {!visibles.length && (
                   <tr className="ic-table__empty">
-                    <td colSpan={11}>No hay cuentas con este filtro.</td>
+                    <td colSpan={12}>No hay cuentas con este filtro.</td>
                   </tr>
                 )}
               </tbody>
