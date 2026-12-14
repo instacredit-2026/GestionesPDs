@@ -2,12 +2,15 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useMemo, useState } from 'react';
-import { EstadoDatos, SelectorArchivos, useListo } from '@/components/Controles';
+import { Suspense, useEffect, useMemo, useState } from 'react';
+import { EstadoDatos, SelectorFecha, useListo } from '@/components/Controles';
 import { useDatos } from '@/components/DatosProvider';
 import { Hero } from '@/components/Hero';
 import { compilarPatron } from '@/lib/calculos';
 import { formatoFecha } from '@/lib/fechas';
+import { useSesion } from '@/lib/sesion';
+import { ErrorSesion, traerGestionesDeLlave } from '@/lib/supabase';
+import type { Gestion } from '@/lib/tipos';
 
 const POR_PAGINA = 100;
 
@@ -19,6 +22,28 @@ function Gestiones() {
   const [soloListado, setSoloListado] = useState(true);
   const [buscar, setBuscar] = useState('');
   const [pagina, setPagina] = useState(0);
+  const { expirar } = useSesion();
+  // Historial de una Llave: todas sus gestiones cargadas, de todos los días.
+  const [historial, setHistorial] = useState<{ llave: string; filas: Gestion[] } | null>(null);
+  const [errorHistorial, setErrorHistorial] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!llave) return;
+    let vigente = true;
+    setErrorHistorial(null);
+    traerGestionesDeLlave(llave)
+      .then((filas) => vigente && setHistorial({ llave, filas }))
+      .catch((e: Error) => {
+        if (!vigente) return;
+        if (e instanceof ErrorSesion) expirar();
+        else setErrorHistorial(e.message);
+      });
+    return () => {
+      vigente = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [llave]);
+  const historialListo = historial?.llave === llave ? historial.filas : null;
 
   const cuenta = llave ? d.calculo?.cuentas.find((c) => c.llave === llave) : undefined;
   const regexCorreo = useMemo(() => {
@@ -30,14 +55,13 @@ function Gestiones() {
   }, [d.parametros.patronCorreo]);
 
   const filas = useMemo(() => {
+    if (llave) return historialListo ?? [];
     const base = soloListado ? (d.calculo?.gestionesDelListado ?? []) : d.gestiones;
     const q = buscar.trim().toUpperCase();
     return base.filter(
-      (g) =>
-        (!llave || g.llave === llave) &&
-        (!q || [g.llave, g.nombre_cliente, g.usuario_registro, g.codigo_accion, g.comentarios].some((x) => (x ?? '').toUpperCase().includes(q))),
+      (g) => !q || [g.llave, g.nombre_cliente, g.usuario_registro, g.codigo_accion, g.comentarios].some((x) => (x ?? '').toUpperCase().includes(q)),
     );
-  }, [d.calculo, d.gestiones, soloListado, llave, buscar]);
+  }, [d.calculo, d.gestiones, soloListado, llave, buscar, historialListo]);
   const paginas = Math.max(1, Math.ceil(filas.length / POR_PAGINA));
   const pag = Math.min(pagina, paginas - 1);
   const visibles = filas.slice(pag * POR_PAGINA, (pag + 1) * POR_PAGINA);
@@ -45,13 +69,13 @@ function Gestiones() {
   return (
     <section className="ic-section">
       <Hero
-        etiqueta={llave ? 'Gestiones PD · Historial de cuenta' : 'Gestiones PD · Archivo de corte'}
+        etiqueta={llave ? 'Gestiones PD · Historial de cuenta' : 'Gestiones PD · Gestiones del día'}
         titulo={llave ? `Gestiones de ${llave}` : 'Gestiones'}
         mascota="prestamito_pensando"
         bajada={
           llave
-            ? 'Todo lo que se ha hecho con esta cuenta, en orden.'
-            : 'Las gestiones del archivo de corte. Hacé clic en una Llave para ver su historial.'
+            ? 'Todo lo que se ha hecho con esta cuenta, en orden, en todos los días cargados.'
+            : 'Las gestiones de la fecha elegida. Hacé clic en una Llave para ver su historial.'
         }
       >
         {llave && (
@@ -61,7 +85,7 @@ function Gestiones() {
         )}
       </Hero>
       <EstadoDatos />
-      {d.listados.length > 0 && <SelectorArchivos />}
+      {d.dias.length > 0 && <SelectorFecha />}
       {listo && (
         <>
           {llave && cuenta && (
@@ -76,7 +100,9 @@ function Gestiones() {
               </div>
             </div>
           )}
-          {llave && !cuenta && <div className="ic-alert ic-alert--info ic-mb-4">La Llave {llave} no está en el listado elegido.</div>}
+          {llave && !cuenta && <div className="ic-alert ic-alert--info ic-mb-4">La Llave {llave} no está en el listado de la fecha elegida.</div>}
+          {llave && errorHistorial && <div className="ic-alert ic-alert--danger ic-mb-4">{errorHistorial}</div>}
+          {llave && !historialListo && !errorHistorial && <p className="ic-text-muted" aria-live="polite">Cargando historial…</p>}
           <div className="ic-toolbar">
             {!llave && (
               <div className="ic-field ic-field--buscar">
@@ -95,10 +121,12 @@ function Gestiones() {
                 </label>
               </div>
             )}
-            <label className="ic-check">
-              <input type="checkbox" checked={soloListado} onChange={(e) => setSoloListado(e.target.checked)} />
-              Solo cuentas del listado
-            </label>
+            {!llave && (
+              <label className="ic-check">
+                <input type="checkbox" checked={soloListado} onChange={(e) => setSoloListado(e.target.checked)} />
+                Solo cuentas del listado
+              </label>
+            )}
           </div>
           <p className="ic-text-muted">
             {filas.length} gestión(es){regexCorreo && ' · resaltadas las que cuentan como envío de correo'}
@@ -122,7 +150,7 @@ function Gestiones() {
                 {visibles.map((g) => {
                   const correo = regexCorreo?.test(g.comentarios) ?? false;
                   return (
-                    <tr key={g.orden} className={correo ? 'ic-fila-correo' : undefined}>
+                    <tr key={`${g.carga_id}-${g.orden}`} className={correo ? 'ic-fila-correo' : undefined}>
                       <td className="ic-num">{g.indice}</td>
                       <td>
                         <Link href={`/gestiones/?llave=${encodeURIComponent(g.llave)}`}>{g.llave}</Link>

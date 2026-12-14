@@ -2,25 +2,36 @@
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { PARAMETROS_DEFECTO, calcularColumnas, type ResultadoCalculo } from '@/lib/calculos';
+import { formatoFecha } from '@/lib/fechas';
+import { listadoCercano } from '@/lib/listados';
 import { construirSecciones, type Seccion } from '@/lib/resumen';
 import { useSesion } from '@/lib/sesion';
-import { ErrorSesion, supabase, traerCargas, traerCuentas, traerGestiones } from '@/lib/supabase';
-import type { Carga, Cuenta, Gestion, Parametros } from '@/lib/tipos';
+import { ErrorSesion, supabase, traerCargas, traerCuentas, traerDias, traerGestionesDelDia } from '@/lib/supabase';
+import type { Carga, Cuenta, DiaGestion, Gestion, Parametros } from '@/lib/tipos';
+
+/** Un día que se puede elegir: tiene gestiones, listado o ambos. */
+export interface DiaDisponible {
+  dia: string;
+  gestiones: number;
+  listado: Carga | null;
+}
 
 interface Estado {
   configurado: boolean;
   cargando: boolean;
   error: string | null;
-  listados: Carga[];
-  archivosGestiones: Carga[];
+  /** Días con datos, del más reciente al más antiguo. */
+  dias: DiaDisponible[];
+  /** Fecha de gestión elegida (AAAA-MM-DD). */
+  dia: string | null;
+  elegirDia: (dia: string) => void;
+  /** Listado de cuentas que se usa para el día: el del mismo día o, si no hay, el más cercano. */
   listado: Carga | null;
-  archivoGestiones: Carga | null;
-  /** Aviso cuando no hay archivo de gestiones del mismo día que el listado. */
-  avisoGestiones: string | null;
-  elegirListado: (id: number) => void;
-  elegirGestiones: (id: number) => void;
+  /** Aviso cuando falta el listado o las gestiones del día elegido. */
+  aviso: string | null;
   parametros: Parametros;
   setParametros: (p: Parametros) => void;
+  /** Gestiones del día elegido (Fecha Actividad = día). */
   gestiones: Gestion[];
   calculo: ResultadoCalculo | null;
   secciones: Seccion[];
@@ -36,57 +47,70 @@ export function useDatos(): Estado {
   return e;
 }
 
-/** Archivo de gestiones para un listado (lista ordenada de más reciente a más antiguo): el último del
- * mismo día; si no hay, el más reciente anterior. */
-function emparejar(listado: Carga, gestiones: Carga[]): Carga | null {
-  const dia = listado.fecha_archivo.slice(0, 10);
-  return gestiones.find((g) => g.fecha_archivo.slice(0, 10) <= dia) ?? null;
+const diaDe = (c: Carga) => c.fecha_archivo.slice(0, 10);
+
+/** Une los días con gestiones y los días con listado (listados ordenados de más reciente a más antiguo). */
+function unirDias(diasGestion: DiaGestion[], listados: Carga[]): DiaDisponible[] {
+  const porDia = new Map<string, DiaDisponible>();
+  for (const d of diasGestion) porDia.set(d.dia, { dia: d.dia, gestiones: d.gestiones, listado: null });
+  for (const l of listados) {
+    const d = porDia.get(diaDe(l)) ?? { dia: diaDe(l), gestiones: 0, listado: null };
+    d.listado ??= l; // el primero es el más reciente del día
+    porDia.set(d.dia, d);
+  }
+  return [...porDia.values()].sort((a, b) => b.dia.localeCompare(a.dia));
 }
 
-function textoAviso(listado: Carga | null, gestiones: Carga | null): string | null {
-  if (!listado) return null;
-  const dia = listado.fecha_archivo.slice(0, 10);
-  if (!gestiones) return `No hay archivos de gestiones del ${dia} ni anteriores: todas las cuentas figuran sin gestión.`;
-  if (gestiones.fecha_archivo.slice(0, 10) === dia) return null;
-  return `El archivo de gestiones (${gestiones.archivo}) no es del mismo día que el listado (${dia}).`;
+/** Listado para un día: el del mismo día; si no hay, el más reciente anterior; si tampoco, el más cercano
+ * posterior. Es la misma regla con la que el script de carga filtró las gestiones (src/lib/listados.ts). */
+function listadoPara(dia: string, listados: Carga[]): Carga | null {
+  return listadoCercano(dia, listados, diaDe);
+}
+
+function textoAviso(dia: string | null, listado: Carga | null, gestionesDelDia: number): string | null {
+  if (!dia) return null;
+  const avisos: string[] = [];
+  if (!listado) avisos.push('No hay ningún listado de cuentas cargado.');
+  else if (diaDe(listado) !== dia) {
+    avisos.push(`No hay listado de cuentas del ${formatoFecha(dia)}: se usa el del ${formatoFecha(diaDe(listado))}.`);
+  }
+  if (!gestionesDelDia) avisos.push(`No hay gestiones del ${formatoFecha(dia)}: todas las cuentas figuran sin gestión.`);
+  return avisos.length ? avisos.join(' ') : null;
 }
 
 export function DatosProvider({ children }: { children: ReactNode }) {
   const { expirar } = useSesion();
-  const [cargas, setCargas] = useState<Carga[]>([]);
-  const [listadoId, setListadoId] = useState<number | null>(null);
-  const [gestionesId, setGestionesId] = useState<number | null>(null);
+  const [listados, setListados] = useState<Carga[]>([]);
+  const [dias, setDias] = useState<DiaDisponible[]>([]);
+  const [dia, setDia] = useState<string | null>(null);
   const [cuentas, setCuentas] = useState<Cuenta[]>([]);
   const [gestiones, setGestiones] = useState<Gestion[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [parametros, setParametros] = useState<Parametros>({ ...PARAMETROS_DEFECTO, fechaPromesa: '' });
 
-  const listados = useMemo(() => cargas.filter((c) => c.tipo === 'cuentas'), [cargas]);
-  const archivosGestiones = useMemo(() => cargas.filter((c) => c.tipo === 'gestiones'), [cargas]);
-  const listado = listados.find((c) => c.id === listadoId) ?? null;
-  const archivoGestiones = archivosGestiones.find((c) => c.id === gestionesId) ?? null;
+  const listado = dia ? listadoPara(dia, listados) : null;
+  const gestionesDelDia = dias.find((d) => d.dia === dia)?.gestiones ?? 0;
 
-  function elegirListado(id: number, lista = listados, archivosG = archivosGestiones) {
-    const l = lista.find((c) => c.id === id);
-    if (!l) return;
-    setListadoId(id);
-    setGestionesId(emparejar(l, archivosG)?.id ?? null);
-    // Como en el proyecto Python (fecha_promesa = "hoy" el día de la corrida), el rango arranca en la fecha del listado.
-    setParametros((p) => ({ ...p, fechaPromesa: l.fecha_archivo.slice(0, 10) }));
+  function elegirDia(nuevo: string) {
+    setDia(nuevo);
+    // Como en el proyecto Python (fecha_promesa = "hoy" el día de la corrida), el rango arranca en el día elegido.
+    setParametros((p) => ({ ...p, fechaPromesa: nuevo }));
   }
 
-  // Lista de archivos cargados
+  // Días disponibles y listados cargados
   useEffect(() => {
     if (!supabase) {
       setCargando(false);
       return;
     }
-    traerCargas()
-      .then((cs) => {
-        setCargas(cs);
+    Promise.all([traerCargas(), traerDias()])
+      .then(([cs, ds]) => {
         const ls = cs.filter((c) => c.tipo === 'cuentas');
-        if (ls.length) elegirListado(ls[0].id, ls, cs.filter((c) => c.tipo === 'gestiones'));
+        const todos = unirDias(ds, ls);
+        setListados(ls);
+        setDias(todos);
+        if (todos.length) elegirDia(todos[0].dia);
         else setCargando(false);
       })
       .catch((e: Error) => {
@@ -97,13 +121,17 @@ export function DatosProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Datos del listado y del archivo de gestiones elegidos
+  // Cuentas del listado y gestiones del día elegido
+  const listadoId = listado?.id ?? null;
   useEffect(() => {
-    if (listadoId === null) return;
+    if (dia === null) return;
     let vigente = true;
     setCargando(true);
     setError(null);
-    Promise.all([traerCuentas(listadoId), gestionesId === null ? Promise.resolve([]) : traerGestiones(gestionesId)])
+    Promise.all([
+      listadoId === null ? Promise.resolve([]) : traerCuentas(listadoId),
+      gestionesDelDia ? traerGestionesDelDia(dia) : Promise.resolve([]),
+    ])
       .then(([c, g]) => {
         if (!vigente) return;
         setCuentas(c);
@@ -118,7 +146,8 @@ export function DatosProvider({ children }: { children: ReactNode }) {
     return () => {
       vigente = false;
     };
-  }, [listadoId, gestionesId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dia, listadoId, gestionesDelDia]);
 
   const { calculo, secciones, errorCalculo } = useMemo(() => {
     if (!parametros.fechaPromesa) return { calculo: null, secciones: [], errorCalculo: null };
@@ -134,13 +163,11 @@ export function DatosProvider({ children }: { children: ReactNode }) {
     configurado: supabase !== null,
     cargando,
     error,
-    listados,
-    archivosGestiones,
+    dias,
+    dia,
+    elegirDia,
     listado,
-    archivoGestiones,
-    avisoGestiones: textoAviso(listado, archivoGestiones),
-    elegirListado: (id) => elegirListado(id),
-    elegirGestiones: (id) => setGestionesId(id),
+    aviso: textoAviso(dia, listado, gestionesDelDia),
     parametros,
     setParametros,
     gestiones,

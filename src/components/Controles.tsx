@@ -4,45 +4,25 @@ import { fechaPromesaFin } from '@/lib/calculos';
 import { formatoFecha } from '@/lib/fechas';
 import { useDatos } from './DatosProvider';
 
-/** Selector del listado y del archivo de gestiones. */
-export function SelectorArchivos() {
+/** Filtro por fecha de gestión (Fecha Actividad): un día con su listado de cuentas y sus gestiones. */
+export function SelectorFecha() {
   const d = useDatos();
   return (
     <div className="ic-form-grid">
       <div className="ic-field ic-field--full">
-        <select
-          id="listado"
-          className="ic-select"
-          value={d.listado?.id ?? ''}
-          onChange={(e) => d.elegirListado(Number(e.target.value))}
-        >
-          {d.listados.map((l) => (
-            <option key={l.id} value={l.id}>
-              {formatoFecha(l.fecha_archivo)} · {l.filas} cuentas
+        <select id="dia-gestion" className="ic-select" value={d.dia ?? ''} onChange={(e) => d.elegirDia(e.target.value)}>
+          {d.dias.map((x) => (
+            <option key={x.dia} value={x.dia}>
+              {formatoFecha(x.dia)} · {x.gestiones} gestiones · {x.listado ? `${x.listado.filas} cuentas` : 'sin listado'}
             </option>
           ))}
         </select>
-        <label className="ic-field__label" htmlFor="listado">
-          Listado de cuentas en PD
+        <label className="ic-field__label" htmlFor="dia-gestion">
+          Fecha de gestión
         </label>
-      </div>
-      <div className="ic-field ic-field--full">
-        <select
-          id="archivo-gestiones"
-          className="ic-select"
-          value={d.archivoGestiones?.id ?? ''}
-          onChange={(e) => d.elegirGestiones(Number(e.target.value))}
-        >
-          {!d.archivoGestiones && <option value="">(sin archivo de gestiones)</option>}
-          {d.archivosGestiones.map((g) => (
-            <option key={g.id} value={g.id}>
-              {formatoFecha(g.fecha_archivo, true)} · {g.filas} gestiones
-            </option>
-          ))}
-        </select>
-        <label className="ic-field__label" htmlFor="archivo-gestiones">
-          Archivo de gestiones (corte)
-        </label>
+        <span className="ic-field__hint">
+          {d.listado ? `Listado de cuentas: ${d.listado.archivo}` : 'Sin listado de cuentas para este día'}
+        </span>
       </div>
     </div>
   );
@@ -85,7 +65,7 @@ export function PanelParametros() {
           <label className="ic-field__label" htmlFor="p-promesa">
             Promesas desde
           </label>
-          <span className="ic-field__hint">Por defecto, la fecha del listado</span>
+          <span className="ic-field__hint">Por defecto, la fecha de gestión elegida</span>
         </div>
         <div className="ic-field ic-field--full">
           <input
@@ -148,16 +128,16 @@ export function EstadoDatos() {
     );
   }
   if (d.error) return <div className="ic-alert ic-alert--danger">{d.error}</div>;
-  if (!d.cargando && !d.listados.length) {
+  if (!d.cargando && !d.dias.length) {
     return (
       <div className="ic-alert ic-alert--info">
-        Todavía no hay datos. Deje los archivos en la carpeta INPUT y ejecute <code>npm run cargar</code>.
+        Todavía no hay datos. Deje los archivos en la carpeta INPUT y ejecute <b>Carga con limpieza</b> (o <code>npm run cargar</code>).
       </div>
     );
   }
   return (
     <>
-      {d.avisoGestiones && <div className="ic-alert ic-alert--warning ic-mb-4">{d.avisoGestiones}</div>}
+      {d.aviso && <div className="ic-alert ic-alert--warning ic-mb-4">{d.aviso}</div>}
       {d.cargando && <p className="ic-text-muted" aria-live="polite">Cargando datos…</p>}
     </>
   );

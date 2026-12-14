@@ -67,7 +67,8 @@ function marcarCorreo(gestiones: Gestion[], patron: string): (g: Gestion) => boo
 
 export function calcularColumnas(cuentas: Cuenta[], gestiones: Gestion[], p: Parametros): ResultadoCalculo {
   const llavesValidas = new Set(cuentas.filter((c) => c.llave !== '').map((c) => c.llave));
-  const ordenadas = [...gestiones].sort((a, b) => a.orden - b.orden);
+  // Orden original: por archivo (fecha de corte) y, dentro de cada archivo, por posición.
+  const ordenadas = [...gestiones].sort((a, b) => a.fecha_corte.localeCompare(b.fecha_corte) || a.orden - b.orden);
   const g = ordenadas.filter((x) => llavesValidas.has(x.llave));
 
   const conteo = new Map<string, number>();

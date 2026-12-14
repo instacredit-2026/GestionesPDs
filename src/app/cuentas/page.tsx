@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { EstadoDatos, PanelParametros, SelectorArchivos, useListo } from '@/components/Controles';
+import { EstadoDatos, PanelParametros, SelectorFecha, useListo } from '@/components/Controles';
 import { useDatos } from '@/components/DatosProvider';
 import { Hero } from '@/components/Hero';
 import type { CuentaCalculada } from '@/lib/calculos';
@@ -93,16 +93,16 @@ export default function PaginaCuentas() {
             type="button"
             className="ic-btn ic-btn--primary"
             disabled={!filas.length}
-            onClick={() => descargarCsv(filas, `Cuentas ${d.listado?.fecha_archivo.slice(0, 10)}.csv`)}
+            onClick={() => descargarCsv(filas, `Cuentas ${d.dia}.csv`)}
           >
             Exportar CSV
           </button>
         )}
       </Hero>
       <EstadoDatos />
-      {d.listados.length > 0 && (
+      {d.dias.length > 0 && (
         <>
-          <SelectorArchivos />
+          <SelectorFecha />
           <PanelParametros />
         </>
       )}

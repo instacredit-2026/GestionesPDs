@@ -1,5 +1,5 @@
 import { createClient, type PostgrestError, type SupabaseClient } from '@supabase/supabase-js';
-import type { Carga, Cuenta, Gestion } from './tipos';
+import type { Carga, Cuenta, DiaGestion, Gestion } from './tipos';
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -41,15 +41,14 @@ function cliente(): SupabaseClient {
   return supabase;
 }
 
-async function traerTodo<T>(tabla: 'cuentas' | 'gestiones', cargaId: number, orden: string): Promise<T[]> {
+/** Trae todas las filas que cumplen el filtro, de a PAGINA. "orden" debe identificar cada fila (paginado estable). */
+async function traerTodo<T>(tabla: 'cuentas' | 'gestiones', filtro: Record<string, string | number>, orden: string[]): Promise<T[]> {
   const filas: T[] = [];
   for (let desde = 0; ; desde += PAGINA) {
-    const { data, error } = await cliente()
-      .from(tabla)
-      .select('*')
-      .eq('carga_id', cargaId)
-      .order(orden)
-      .range(desde, desde + PAGINA - 1);
+    let q = cliente().from(tabla).select('*');
+    for (const [col, valor] of Object.entries(filtro)) q = q.eq(col, valor);
+    for (const col of orden) q = q.order(col);
+    const { data, error } = await q.range(desde, desde + PAGINA - 1);
     if (error) throw fallo(tabla, error);
     filas.push(...(data as T[]));
     if (data.length < PAGINA) return filas;
@@ -63,7 +62,7 @@ export async function traerCargas(): Promise<Carga[]> {
 }
 
 export async function traerCuentas(cargaId: number): Promise<Cuenta[]> {
-  const filas = await traerTodo<Cuenta>('cuentas', cargaId, 'fila');
+  const filas = await traerTodo<Cuenta>('cuentas', { carga_id: cargaId }, ['fila']);
   return filas.map((c) => ({
     ...c,
     pagos: c.pagos === null ? null : Number(c.pagos),
@@ -74,8 +73,26 @@ export async function traerCuentas(cargaId: number): Promise<Cuenta[]> {
   }));
 }
 
-export async function traerGestiones(cargaId: number): Promise<Gestion[]> {
-  const filas = await traerTodo<Gestion>('gestiones', cargaId, 'orden');
+/** Días con gestiones cargadas, del más reciente al más antiguo. */
+export async function traerDias(): Promise<DiaGestion[]> {
+  const { data, error } = await cliente().from('dias_gestion').select('dia, gestiones').order('dia', { ascending: false });
+  if (error) throw fallo('los días con gestiones', error);
+  return data as DiaGestion[];
+}
+
+const ORDEN_GESTIONES = ['fecha_corte', 'carga_id', 'orden'];
+
+/** Gestiones de un día (dia_gestion = Fecha Actividad), en el orden de los archivos. */
+export async function traerGestionesDelDia(dia: string): Promise<Gestion[]> {
+  return normalizarGestiones(await traerTodo<Gestion>('gestiones', { dia_gestion: dia }, ORDEN_GESTIONES));
+}
+
+/** Todas las gestiones cargadas de una Llave (todos los días): su historial. */
+export async function traerGestionesDeLlave(llave: string): Promise<Gestion[]> {
+  return normalizarGestiones(await traerTodo<Gestion>('gestiones', { llave }, ORDEN_GESTIONES));
+}
+
+function normalizarGestiones(filas: Gestion[]): Gestion[] {
   return filas.map((g) => ({
     ...g,
     fecha_corte: sinT(g.fecha_corte)!,

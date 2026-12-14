@@ -100,6 +100,7 @@ export function parsearGestiones(
   const iLlave = pos('Llave');
   const iCorreo = pos(COLUMNA_CORREO_EXPLICITA);
 
+  const diaArchivo = fechaCorte.slice(0, 10);
   const filas: Gestion[] = lineas.slice(1).map((linea, i) => {
     const campos = linea.split(separador);
     if (campos.length > encabezado.length) {
@@ -113,6 +114,7 @@ export function parsearGestiones(
       return k < 0 ? null : campos[k] ?? null; // filas cortas: los campos que faltan quedan vacíos
     };
     const credito = v('Credito');
+    const fechaActividad = valorAFecha(v('Fecha Actividad'));
     return {
       orden: i,
       fecha_corte: fechaCorte,
@@ -125,7 +127,7 @@ export function parsearGestiones(
       codigo_accion: texto(v('Codigo Accion')),
       codigo_resultado: texto(v('Codigo Resultado')),
       usuario_registro: texto(v('Usuario Registro')),
-      fecha_actividad: valorAFecha(v('Fecha Actividad')),
+      fecha_actividad: fechaActividad,
       fecha_promesa: valorAFecha(v('Fecha Promesa')),
       monto_promesa: numero(v('Monto Promesa')),
       supervisor_gestion: texto(v('Supervisor_Gestion')),
@@ -135,6 +137,7 @@ export function parsearGestiones(
       causa_no_pago: texto(v('Causa no pago')),
       estatus_promesa: texto(v('Estatus Promesa')),
       se_envio_correo_explicito: iCorreo >= 0 ? campos[iCorreo] ?? '' : null,
+      dia_gestion: fechaActividad ?? diaArchivo,
     };
   });
 

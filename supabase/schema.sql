@@ -70,13 +70,25 @@ create table if not exists public.gestiones (
   causa_no_pago              text,
   estatus_promesa            text,
   se_envio_correo_explicito  text,              -- columna "¿Se envió correo?" si el archivo la trae
+  dia_gestion                date    not null,  -- "Fecha Actividad" (o la fecha del archivo si viene vacía): filtro del sitio
   primary key (carga_id, orden)
 );
 
-create index if not exists cuentas_fecha_listado_idx on public.cuentas (fecha_listado);
-create index if not exists cuentas_llave_idx        on public.cuentas (llave);
-create index if not exists gestiones_llave_idx      on public.gestiones (llave);
-create index if not exists cargas_tipo_fecha_idx    on public.cargas (tipo, fecha_archivo desc);
+-- Bases creadas antes de 2026-12-14: ver supabase/migrations/20261214000000_dia_gestion.sql
+alter table public.gestiones add column if not exists dia_gestion date;
+
+create index if not exists cuentas_fecha_listado_idx  on public.cuentas (fecha_listado);
+create index if not exists cuentas_llave_idx          on public.cuentas (llave);
+create index if not exists cuentas_carga_llave_idx    on public.cuentas (carga_id, llave);
+create index if not exists gestiones_llave_idx        on public.gestiones (llave);
+create index if not exists gestiones_dia_gestion_idx  on public.gestiones (dia_gestion, fecha_corte, carga_id, orden);
+create index if not exists cargas_tipo_fecha_idx      on public.cargas (tipo, fecha_archivo desc);
+
+-- Días con gestiones cargadas (selector de fecha del sitio). security_invoker: respeta el RLS de gestiones.
+create or replace view public.dias_gestion with (security_invoker = true) as
+  select dia_gestion as dia, count(*)::integer as gestiones
+    from public.gestiones
+   group by dia_gestion;
 
 -- ───────────── Seguridad (RLS) ─────────────
 -- Solo los usuarios con sesión (Supabase Auth, rol "authenticated") pueden LEER; "anon" no tiene acceso.
@@ -98,3 +110,5 @@ create policy "lectura gestiones" on public.gestiones for select to authenticate
 revoke all on public.cargas, public.cuentas, public.gestiones from anon;
 grant select on public.cargas, public.cuentas, public.gestiones to authenticated;
 revoke insert, update, delete, truncate on public.cargas, public.cuentas, public.gestiones from authenticated;
+revoke all on public.dias_gestion from anon;
+grant select on public.dias_gestion to authenticated;

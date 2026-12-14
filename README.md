@@ -13,7 +13,8 @@ INPUT/ (archivos que usted deja)  ──npm run cargar──►  Supabase  ◄�
 1. **Node.js 20 o más reciente** y luego `npm install`.
 2. **Crear el proyecto en Supabase** (supabase.com → New project).
 3. En Supabase → **SQL Editor**, pegar y ejecutar `supabase/schema.sql` (crea las tablas `cargas`,
-   `cuentas` y `gestiones` y las reglas de seguridad).
+   `cuentas` y `gestiones`, la vista `dias_gestion` y las reglas de seguridad). En una base ya creada, aplicar
+   las migraciones nuevas con `npx supabase db push`.
 4. Copiar `.env.example` a `.env` y completar con los datos de Supabase → Project Settings → API:
    - `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` (las usa el sitio).
    - `SUPABASE_SERVICE_ROLE_KEY` (solo la usa el script de carga; **nunca** la publique ni la ponga en
@@ -21,14 +22,32 @@ INPUT/ (archivos que usted deja)  ──npm run cargar──►  Supabase  ◄�
 
 ## Uso diario
 
-1. Dejar los archivos nuevos en:
-   - `INPUT/Listado de cuentas en PD/Listado de cuentas en PD AAAA-MM-DD.xlsx`
-   - `INPUT/GestionesMacroConsolidado/GestionMacroConsolidado_DDMMAAAAhhmmss.txt`
-     (también acepta `GestionesMacroPTY_DDMMAAAAhhmmss.txt`)
-2. `npm run cargar` → sube los archivos que aún no están en Supabase.
-   - `npm run cargar -- --validar` solo revisa los archivos, sin subir nada.
-   - `npm run cargar -- --forzar` vuelve a subir todo (reemplaza, no duplica).
-3. `npm run dev` y abrir http://localhost:3000
+Los datos se **acumulan por día** en Supabase. La fecha de cada archivo se toma de su nombre:
+
+- `INPUT/Listado de cuentas en PD/Listado de cuentas en PD AAAA-MM-DD.xlsx`
+- `INPUT/GestionesMacroConsolidado/GestionMacroConsolidado_DDMMAAAAhhmmss.txt`
+  (también acepta `GestionesMacroPTY_DDMMAAAAhhmmss.txt`)
+
+Hay dos formas de cargar (doble clic en el archivo `.cmd` de la carpeta del proyecto, o por consola):
+
+| Ejecutable | Comando | Qué hace |
+|---|---|---|
+| **Carga con limpieza.cmd** | `npm run cargar:limpiar` | **Borra todo** lo cargado en Supabase y sube el archivo con la fecha **más antigua** de cada tipo. Muestra qué va a cargar y pide escribir `SI` antes de borrar. Es la primera carga. |
+| **Carga incremental.cmd** | `npm run cargar` | Sube los archivos con fecha **más reciente** que el último ya cargado de su tipo (si hay varios pendientes, todos, del más antiguo al más nuevo). **No borra** lo ya cargado; los archivos con fecha anterior se ignoran. |
+
+- Cada tipo (listado de cuentas y gestiones) se elige por separado, por la **fecha del nombre** del archivo.
+- **Filtro por listado:** de cada archivo de gestiones solo se suben las gestiones de cuentas que están en el
+  *Listado de cuentas en PD*; las demás se descartan para no ocupar espacio en Supabase. Cada gestión se compara
+  con el listado de su día de gestión (*Fecha Actividad*): el del mismo día; si no hay, el más reciente anterior;
+  si tampoco, el más cercano posterior (`src/lib/listados.ts`). Por eso los listados se cargan antes que las
+  gestiones y, sin ningún listado (ni en INPUT ni en Supabase), no se suben gestiones.
+- En Supabase queda a lo sumo **un archivo de cada tipo por día**: si llega otro del mismo tipo y día, reemplaza
+  al anterior de ese día (gana el de hora más reciente en el nombre).
+- `npm run cargar -- --validar` solo revisa todos los archivos de INPUT, sin subir nada.
+- `npm run cargar -- --forzar` además vuelve a subir el último archivo ya cargado de cada tipo (reemplaza, no duplica).
+- `npm run cargar -- "Listado de cuentas en PD 2026-12-11.xlsx"` sube solo los archivos nombrados.
+
+Luego `npm run dev` y abrir http://localhost:3000
 
 ## El sitio
 
@@ -36,13 +55,14 @@ INPUT/ (archivos que usted deja)  ──npm run cargar──►  Supabase  ◄�
 |---|---|
 | Resumen | Indicadores principales y las secciones del Excel (cobertura, gestiones por cuenta, pagos, corte y correo, promesas en rango, vencidas VCD/VOC) |
 | Cuentas | Detalle por cuenta con las columnas calculadas, filtros, búsqueda y exportación a CSV |
-| Gestiones | Gestiones del archivo de corte; al hacer clic en una Llave se ve el historial de esa cuenta |
+| Gestiones | Gestiones de la fecha elegida; al hacer clic en una Llave se ve su historial **de todos los días cargados** |
 
-- Se elige el **listado** (fecha) y el **archivo de gestiones**: por defecto, el último del mismo día; si
-  no hay, el más reciente anterior, con un aviso.
+- Filtro **Fecha de gestión**: se elige un día y se usan las gestiones cuya *Fecha Actividad* es ese día
+  (columna `dia_gestion`; si la Fecha Actividad viene vacía, la fecha del nombre del archivo) y el listado de
+  cuentas de ese día (si no hay, el más cercano con la misma regla de la carga, con un aviso).
 - Los **parámetros** (fecha límite de corte, rango de promesas, umbral de pagos, patrón de correo) se
   editan en pantalla y todo se recalcula al instante, como las celdas `PARAM_*` del Excel. El rango de
-  promesas empieza por defecto en la fecha del listado ("hoy" para el archivo del día).
+  promesas empieza por defecto en la fecha de gestión elegida.
 - Las reglas de cálculo son las de `COLUMNAS_CALCULADAS.md` del proyecto Python
   (`src/lib/calculos.ts`, `src/lib/resumen.ts`).
 

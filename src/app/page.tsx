@@ -1,6 +1,6 @@
 'use client';
 
-import { EstadoDatos, PanelParametros, SelectorArchivos, useListo } from '@/components/Controles';
+import { EstadoDatos, PanelParametros, SelectorFecha, useListo } from '@/components/Controles';
 import { useDatos } from '@/components/DatosProvider';
 import { Hero } from '@/components/Hero';
 import { BarrasGestiones, Kpis, TablaSeccion } from '@/components/Resumen';
@@ -18,15 +18,15 @@ export default function PaginaResumen() {
         titulo="Así va la gestión de cobro"
         mascota="prestamito_calculadora"
         bajada={
-          d.listado
-            ? `Listado del ${formatoFecha(d.listado.fecha_archivo)} · ${d.listado.filas} cuentas en PD. Cada contacto a tiempo es apoyo para un cliente.`
+          d.dia && d.listado
+            ? `Gestiones del ${formatoFecha(d.dia)} · ${d.listado.filas} cuentas en PD. Cada contacto a tiempo es apoyo para un cliente.`
             : 'Cobertura, promesas y vencidas de las cuentas en PD, en un vistazo.'
         }
       />
       <EstadoDatos />
-      {d.listados.length > 0 && (
+      {d.dias.length > 0 && (
         <>
-          <SelectorArchivos />
+          <SelectorFecha />
           <PanelParametros />
         </>
       )}
@@ -35,7 +35,7 @@ export default function PaginaResumen() {
           <Kpis secciones={d.secciones} />
           {d.calculo!.gestionesIgnoradas > 0 && (
             <p className="ic-text-muted ic-mb-4">
-              {d.calculo!.gestionesIgnoradas} gestiones del archivo no corresponden a cuentas del listado y no se cuentan.
+              {d.calculo!.gestionesIgnoradas} gestiones del día no corresponden a cuentas del listado y no se cuentan.
             </p>
           )}
           <div className="ic-resumen-grid">

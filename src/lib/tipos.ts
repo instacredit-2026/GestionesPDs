@@ -66,6 +66,16 @@ export interface Gestion {
   causa_no_pago: string | null;
   estatus_promesa: string | null;
   se_envio_correo_explicito: string | null;
+  /** Día de la gestión (filtro del sitio): Fecha Actividad, o la fecha del archivo si viene vacía. */
+  dia_gestion: string;
+  /** Carga (archivo) de la que viene; solo en los datos leídos de Supabase. */
+  carga_id?: number;
+}
+
+/** Un día con gestiones cargadas (vista dias_gestion). */
+export interface DiaGestion {
+  dia: string;
+  gestiones: number;
 }
 
 /** Parámetros del resumen (equivalen a las celdas PARAM_* del Excel y a config.toml). */
