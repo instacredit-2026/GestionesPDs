@@ -9,7 +9,9 @@
     "typecheck": "tsc --noEmit",
     "cargar": "tsx scripts/cargar.ts",
     "cargar:limpiar": "tsx scripts/cargar.ts --limpiar",
-    "verificar": "tsx scripts/verificar.ts"
+    "cargar:mob": "tsx scripts/cargar-mob.ts",
+    "verificar": "tsx scripts/verificar.ts",
+    "verificar:mob": "tsx scripts/verificar-mob.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

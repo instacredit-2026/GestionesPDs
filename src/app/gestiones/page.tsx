@@ -9,7 +9,7 @@ import { Hero } from '@/components/Hero';
 import { compilarPatron } from '@/lib/calculos';
 import { formatoFecha } from '@/lib/fechas';
 import { useSesion } from '@/lib/sesion';
-import { ErrorSesion, traerGestionesDeLlave } from '@/lib/supabase';
+import { ErrorSesion, traerGestionesDeLlave, traerGestionesMobDeLlave } from '@/lib/supabase';
 import type { Gestion } from '@/lib/tipos';
 
 const POR_PAGINA = 100;
@@ -17,22 +17,24 @@ const POR_PAGINA = 100;
 function Gestiones() {
   const d = useDatos();
   const listo = useListo();
+  const esMob = d.cartera === 'mob';
   const router = useRouter();
   const llave = (useSearchParams().get('llave') ?? '').toUpperCase();
   const [soloListado, setSoloListado] = useState(true);
   const [buscar, setBuscar] = useState('');
   const [pagina, setPagina] = useState(0);
   const { expirar } = useSesion();
-  // Historial de una Llave: todas sus gestiones cargadas, de todos los días.
-  const [historial, setHistorial] = useState<{ llave: string; filas: Gestion[] } | null>(null);
+  // Historial de una Llave: todas sus gestiones cargadas, de todos los días (de la cartera elegida).
+  const [historial, setHistorial] = useState<{ llave: string; mob: boolean; filas: Gestion[] } | null>(null);
   const [errorHistorial, setErrorHistorial] = useState<string | null>(null);
 
   useEffect(() => {
     if (!llave) return;
     let vigente = true;
     setErrorHistorial(null);
-    traerGestionesDeLlave(llave)
-      .then((filas) => vigente && setHistorial({ llave, filas }))
+    const pedido = esMob ? traerGestionesMobDeLlave(llave) : traerGestionesDeLlave(llave);
+    pedido
+      .then((filas) => vigente && setHistorial({ llave, mob: esMob, filas }))
       .catch((e: Error) => {
         if (!vigente) return;
         if (e instanceof ErrorSesion) expirar();
@@ -42,10 +44,11 @@ function Gestiones() {
       vigente = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [llave]);
-  const historialListo = historial?.llave === llave ? historial.filas : null;
+  }, [llave, esMob]);
+  const historialListo = historial?.llave === llave && historial.mob === esMob ? historial.filas : null;
 
-  const cuenta = llave ? d.calculo?.cuentas.find((c) => c.llave === llave) : undefined;
+  const cuenta = llave && !esMob ? d.calculo?.cuentas.find((c) => c.llave === llave) : undefined;
+  const cuentaMob = llave && esMob ? d.mob.calculo?.cuentas.find((c) => c.llave === llave) : undefined;
   const regexCorreo = useMemo(() => {
     try {
       return compilarPatron(d.parametros.patronCorreo);
@@ -56,12 +59,14 @@ function Gestiones() {
 
   const filas = useMemo(() => {
     if (llave) return historialListo ?? [];
-    const base = soloListado ? (d.calculo?.gestionesDelListado ?? []) : d.gestiones;
+    // MOB: las gestiones ya se cargaron filtradas a los créditos del listado.
+    const base = esMob ? (d.mob.calculo?.gestionesDelListado ?? []) : soloListado ? (d.calculo?.gestionesDelListado ?? []) : d.gestiones;
     const q = buscar.trim().toUpperCase();
     return base.filter(
       (g) => !q || [g.llave, g.nombre_cliente, g.usuario_registro, g.codigo_accion, g.comentarios].some((x) => (x ?? '').toUpperCase().includes(q)),
     );
-  }, [d.calculo, d.gestiones, soloListado, llave, buscar, historialListo]);
+  }, [d.calculo, d.gestiones, d.mob.calculo, esMob, soloListado, llave, buscar, historialListo]);
+  const titulo = esMob ? 'MOB de cosecha' : 'Gestiones PD';
   const paginas = Math.max(1, Math.ceil(filas.length / POR_PAGINA));
   const pag = Math.min(pagina, paginas - 1);
   const visibles = filas.slice(pag * POR_PAGINA, (pag + 1) * POR_PAGINA);
@@ -69,13 +74,15 @@ function Gestiones() {
   return (
     <section className="ic-section">
       <Hero
-        etiqueta={llave ? 'Gestiones PD · Historial de cuenta' : 'Gestiones PD · Gestiones del día'}
+        etiqueta={llave ? `${titulo} · Historial de cuenta` : `${titulo} · ${esMob ? 'Todas las gestiones' : 'Gestiones del día'}`}
         titulo={llave ? `Gestiones de ${llave}` : 'Gestiones'}
         mascota="prestamito_pensando"
         bajada={
           llave
             ? 'Todo lo que se ha hecho con esta cuenta, en orden, en todos los días cargados.'
-            : 'Las gestiones de la fecha elegida. Hacé clic en una Llave para ver su historial.'
+            : esMob
+              ? 'Las gestiones de los créditos de la cosecha. Hacé clic en una Llave para ver su historial.'
+              : 'Las gestiones de la fecha elegida. Hacé clic en una Llave para ver su historial.'
         }
       >
         {llave && (
@@ -85,7 +92,7 @@ function Gestiones() {
         )}
       </Hero>
       <EstadoDatos />
-      {d.dias.length > 0 && <SelectorFecha />}
+      <SelectorFecha />
       {listo && (
         <>
           {llave && cuenta && (
@@ -100,7 +107,20 @@ function Gestiones() {
               </div>
             </div>
           )}
-          {llave && !cuenta && <div className="ic-alert ic-alert--info ic-mb-4">La Llave {llave} no está en el listado de la fecha elegida.</div>}
+          {llave && cuentaMob && (
+            <div className="ic-card ic-mb-4">
+              <div className="ic-ficha">
+                <span><b>Cliente:</b> {cuentaMob.cliente}</span>
+                <span><b>Tipo:</b> {cuentaMob.tipo_credito}</span>
+                <span><b>Sucursal:</b> {cuentaMob.suc_origen}</span>
+                <span><b>Pagos:</b> {cuentaMob.pagos === null ? '–' : `${(cuentaMob.pagos * 100).toFixed(1).replace('.', ',')} %`} ({cuentaMob.estado_pago})</span>
+                <span><b>Promesa:</b> {formatoFecha(cuentaMob.promesa_fecha) || '–'}</span>
+                <span><b>Última gestión:</b> {formatoFecha(cuentaMob.fecha_gestion, true) || 'sin gestión'}</span>
+              </div>
+            </div>
+          )}
+          {llave && esMob && !cuentaMob && <div className="ic-alert ic-alert--info ic-mb-4">La Llave {llave} no está en el listado MOB.</div>}
+          {llave && !esMob && !cuenta && <div className="ic-alert ic-alert--info ic-mb-4">La Llave {llave} no está en el listado de la fecha elegida.</div>}
           {llave && errorHistorial && <div className="ic-alert ic-alert--danger ic-mb-4">{errorHistorial}</div>}
           {llave && !historialListo && !errorHistorial && <p className="ic-text-muted" aria-live="polite">Cargando historial…</p>}
           <div className="ic-toolbar">
@@ -121,7 +141,7 @@ function Gestiones() {
                 </label>
               </div>
             )}
-            {!llave && (
+            {!llave && !esMob && (
               <label className="ic-check">
                 <input type="checkbox" checked={soloListado} onChange={(e) => setSoloListado(e.target.checked)} />
                 Solo cuentas del listado

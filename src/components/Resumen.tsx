@@ -45,6 +45,7 @@ const NOMBRES_BASE: Record<string, string> = {
   total: 'Total',
   g_total: 'Total',
   nc: 'No cumplen',
+  no_cumplen: 'No cumplen',
   corte: 'Corte ≤ límite',
   prom: 'Promesas',
   venc: 'Vencidas',
@@ -60,6 +61,30 @@ export function Kpis({ secciones }: { secciones: Seccion[] }) {
     { tono: 'cielo', titulo: 'Corte gestionado por correo', valor: pct(v.corte_correo, v.corte), detalle: `${fmtEntero(v.corte_correo)} de ${fmtEntero(v.corte)} cuentas` },
     { tono: 'amarillo', titulo: 'Promesas sin gestionar', valor: fmtEntero(v.prom_sg), detalle: `de ${fmtEntero(v.prom)} promesas en el rango` },
     { tono: 'naranja', titulo: 'Vencidas sin VCD / VOC', valor: fmtEntero(v.venc_sin), detalle: `de ${fmtEntero(v.venc)} promesas vencidas` },
+  ];
+  return (
+    <div className="ic-kpis">
+      {tarjetas.map((t) => (
+        <div key={t.titulo} className={`ic-kpi ic-kpi--${t.tono}`}>
+          <span className="ic-kpi__titulo">{t.titulo}</span>
+          <span className="ic-kpi__valor">{t.valor}</span>
+          <span className="ic-kpi__detalle">{t.detalle}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Tarjetas KPI del resumen MOB (como la hoja Resumen del Excel de cosecha). */
+export function KpisMob({ secciones, etiqueta }: { secciones: Seccion[]; etiqueta: string }) {
+  const v = valoresPorId(secciones);
+  const pct = (a: number, b: number) => (b ? `${((a / b) * 100).toFixed(1).replace('.', ',')} %` : '–');
+  const tarjetas = [
+    { tono: 'verde', titulo: `Cuentas ${etiqueta}`, valor: fmtEntero(v.total), detalle: `${fmtEntero(v.tot_gest)} gestiones realizadas` },
+    { tono: 'navy', titulo: 'Cuentas gestionadas', valor: pct(v.con_fecha, v.total), detalle: `${fmtEntero(v.con_fecha)} de ${fmtEntero(v.total)} · ${fmtEntero(v.sin_fecha)} sin gestión` },
+    { tono: 'cielo', titulo: 'Cumplen el pago', valor: fmtEntero(v.cumplen), detalle: `${pct(v.cumplen, v.total)} de las cuentas` },
+    { tono: 'amarillo', titulo: 'Pago parcial', valor: fmtEntero(v.parcial), detalle: `${fmtEntero(v.sin_pago)} sin pago` },
+    { tono: 'naranja', titulo: 'Con promesa', valor: fmtEntero(v.prom_con), detalle: `${fmtEntero(v.prom_sin)} sin promesa` },
   ];
   return (
     <div className="ic-kpis">

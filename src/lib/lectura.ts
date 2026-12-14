@@ -83,13 +83,16 @@ export interface Advertencias {
 /**
  * Convierte el texto de un archivo de gestiones (separado por "~", sin comillas) en filas.
  * Si el archivo no trae "Llave", se arma desde "Credito" quitando el "_" (AVP_17359 → AVP17359).
+ * "incluir" (opcional) descarta las gestiones cuya Llave no interesa antes de armarlas: para archivos muy
+ * grandes (MOB) que se filtran por un listado. "orden" sigue siendo la posición en el archivo.
  */
 export function parsearGestiones(
   contenido: string,
   archivo: string,
   fechaCorte: string,
   separador = '~',
-): { filas: Gestion[] } & Advertencias {
+  incluir?: (llave: string) => boolean,
+): { filas: Gestion[]; total: number } & Advertencias {
   const lineas = contenido.split(SALTOS_DE_LINEA).filter((l) => l.trim() !== '');
   if (!lineas.length) throw new ErrorEntrada(`El archivo ${archivo} está vacío.`);
 
@@ -101,8 +104,14 @@ export function parsearGestiones(
   const iCorreo = pos(COLUMNA_CORREO_EXPLICITA);
 
   const diaArchivo = fechaCorte.slice(0, 10);
-  const filas: Gestion[] = lineas.slice(1).map((linea, i) => {
+  const iCredito = pos('Credito');
+  const llaveDe = (campos: string[]) =>
+    normalizarLlave(iLlave >= 0 ? campos[iLlave] : (campos[iCredito] ?? '').replaceAll('_', ''));
+  const filas: Gestion[] = [];
+  for (let i = 0; i < lineas.length - 1; i += 1) {
+    const linea = lineas[i + 1];
     const campos = linea.split(separador);
+    if (incluir && !incluir(llaveDe(campos))) continue;
     if (campos.length > encabezado.length) {
       throw new ErrorEntrada(
         `${archivo} tiene filas con un número de columnas distinto al encabezado: línea ${i + 2} ` +
@@ -115,12 +124,12 @@ export function parsearGestiones(
     };
     const credito = v('Credito');
     const fechaActividad = valorAFecha(v('Fecha Actividad'));
-    return {
+    filas.push({
       orden: i,
       fecha_corte: fechaCorte,
       indice: texto(v('INDICE')),
       credito: texto(credito),
-      llave: normalizarLlave(iLlave >= 0 ? campos[iLlave] : (credito ?? '').replaceAll('_', '')),
+      llave: llaveDe(campos),
       nit_cliente: texto(v('Nit del cliente')),
       nombre_cliente: texto(v('Nombre Cliente')),
       saldo_credito: numero(v('Saldo del crédito')),
@@ -138,13 +147,13 @@ export function parsearGestiones(
       estatus_promesa: texto(v('Estatus Promesa')),
       se_envio_correo_explicito: iCorreo >= 0 ? campos[iCorreo] ?? '' : null,
       dia_gestion: fechaActividad ?? diaArchivo,
-    };
-  });
+    });
+  }
 
   const advertencias: string[] = [];
   const sinLlave = filas.filter((g) => g.llave === '').length;
   if (sinLlave) advertencias.push(`${sinLlave} gestión(es) sin Llave.`);
-  return { filas, advertencias };
+  return { filas, total: lineas.length - 1, advertencias };
 }
 
 // ───────────────────────────── cuentas (INPUT A) ─────────────────────────────

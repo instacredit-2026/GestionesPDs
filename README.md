@@ -49,6 +49,35 @@ Hay dos formas de cargar (doble clic en el archivo `.cmd` de la carpeta del proy
 
 Luego `npm run dev` y abrir http://localhost:3000
 
+## MOB de una cosecha
+
+Carga aparte de PD, con sus propias tablas (`mob_cargas`, `mob_cuentas`, `mob_gestiones`). Los archivos van en
+las mismas carpetas de INPUT, con el nombre empezando por la etiqueta MOB:
+
+- `INPUT/Listado de cuentas en PD/MOB2 Listados de cuentas AAAA-MM-DD.xlsx` (columnas: cosecha, nit,
+  num_solicitud, credito, …; la **Llave es la columna `credito`**)
+- `INPUT/GestionesMacroConsolidado/MOB2 GestionMacroConsolidado_DDMMAAAAhhmmss.txt` (mismo formato que las
+  gestiones de PD, pero con mucho más historial)
+
+**Carga MOB.cmd** (`npm run cargar:mob`) borra todo lo MOB de Supabase y carga lo de INPUT; no toca los datos de
+PD. Por cada etiqueta (MOB2, MOB3, …) toma el listado y el archivo de gestiones más recientes, y de las gestiones
+solo sube las de créditos del listado (las demás se descartan). Primero lee y filtra todo; solo si no hay
+errores borra y carga. `npm run cargar:mob -- --validar` solo muestra lo que cargaría.
+
+La carga de PD ignora los archivos que empiezan con `MOB`.
+
+**En el sitio**, los botones *Cuentas en PD* / *MOB de cosecha* (arriba del filtro de fecha) cambian la cartera de
+las tres pestañas (Resumen, Cuentas, Gestiones). En MOB:
+
+- Los cálculos son los de `proyecto-Gestiones-Cosecha` (`src/lib/mob-calculos.ts`): **Fecha_Gestion = la gestión
+  más reciente** de la cuenta, **Estado_Pago** = Cumple / Pago parcial / Sin pago según el umbral, y promesas
+  (con / sin). El resumen tiene las mismas secciones que la hoja Resumen de ese Excel.
+- **Sin filtro de fecha:** se usan todas las gestiones del MOB juntas, como el Excel.
+- No hay parámetros editables.
+
+`npm run verificar:mob -- --excel "<ruta del Resumen de cuentas … MOB ….xlsx>"` calcula el resumen MOB con los
+archivos de INPUT y lo compara cuenta por cuenta con el Excel de cosecha (se comprobó: 33 de 33 iguales).
+
 ## El sitio
 
 | Página | Contenido |
@@ -60,9 +89,11 @@ Luego `npm run dev` y abrir http://localhost:3000
 - Filtro **Fecha de gestión**: se elige un día y se usan las gestiones cuya *Fecha Actividad* es ese día
   (columna `dia_gestion`; si la Fecha Actividad viene vacía, la fecha del nombre del archivo) y el listado de
   cuentas de ese día (si no hay, el más cercano con la misma regla de la carga, con un aviso).
-- Los **parámetros** (fecha límite de corte, rango de promesas, umbral de pagos, patrón de correo) se
+- Los **parámetros** (fecha límite de corte y rango de promesas) se
   editan en pantalla y todo se recalcula al instante, como las celdas `PARAM_*` del Excel. El rango de
   promesas empieza por defecto en la fecha de gestión elegida.
+- El **umbral de pagos** (100 %) y el **patrón de correo** no se muestran ni se editan en el sitio: están fijos
+  en `PARAMETROS_DEFECTO` (`src/lib/calculos.ts`).
 - Las reglas de cálculo son las de `COLUMNAS_CALCULADAS.md` del proyecto Python
   (`src/lib/calculos.ts`, `src/lib/resumen.ts`).
 

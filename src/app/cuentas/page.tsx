@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { EstadoDatos, PanelParametros, SelectorFecha, useListo } from '@/components/Controles';
+import { EstadoDatos, PanelParametros, SelectorFecha, useHayDatos, useListo } from '@/components/Controles';
+import { CuentasMob } from '@/components/CuentasMob';
 import { useDatos } from '@/components/DatosProvider';
 import { Hero } from '@/components/Hero';
 import type { CuentaCalculada } from '@/lib/calculos';
@@ -59,9 +60,21 @@ const Si = ({ v }: { v: boolean | null }) =>
 
 const POR_PAGINA = 100;
 
+/** Color del tipo de PD: 1PD (verde, el más positivo) → 4PD (rojo, el más negativo). Otro valor: neutro. */
+function clasePd(pd: string): string {
+  const n = /^\s*(\d+)\s*PD/i.exec(pd)?.[1];
+  return n && Number(n) >= 1 && Number(n) <= 4 ? `ic-pd--${n}` : 'ic-badge--info';
+}
+
 export default function PaginaCuentas() {
+  const { cartera } = useDatos();
+  return cartera === 'mob' ? <CuentasMob /> : <CuentasPd />;
+}
+
+function CuentasPd() {
   const d = useDatos();
   const listo = useListo();
+  const hayDatos = useHayDatos();
   const [filtro, setFiltro] = useState<Filtro>('todas');
   const [buscar, setBuscar] = useState('');
   const [tipoPd, setTipoPd] = useState('');
@@ -109,12 +122,8 @@ export default function PaginaCuentas() {
         )}
       </Hero>
       <EstadoDatos />
-      {d.dias.length > 0 && (
-        <>
-          <SelectorFecha />
-          <PanelParametros />
-        </>
-      )}
+      <SelectorFecha />
+      {hayDatos && <PanelParametros />}
       {listo && (
         <>
           <div className="ic-toolbar">
@@ -197,7 +206,7 @@ export default function PaginaCuentas() {
                       <Link href={`/gestiones/?llave=${encodeURIComponent(c.llave)}`}>{c.llave}</Link>
                     </td>
                     <td>
-                      {c.pd && <span className="ic-badge ic-badge--info">{c.pd}</span>}
+                      {c.pd && <span className={`ic-badge ${clasePd(c.pd)}`}>{c.pd}</span>}
                     </td>
                     <td>{c.asesor}</td>
                     <td>{c.canal}</td>

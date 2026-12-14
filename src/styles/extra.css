@@ -106,6 +106,33 @@
 .ic-chips { display: flex; flex-wrap: wrap; gap: var(--ic-space-2); }
 .ic-field--buscar { max-width: 360px; }
 .ic-field--pd { max-width: 220px; }
+
+/* Tipo de PD: 1PD el más positivo (azul) → 4PD el más negativo (rojo) */
+.ic-pd--1 { color: var(--ic-info);    background: var(--ic-info-bg);    box-shadow: inset 0 0 0 1px var(--ic-info); }
+.ic-pd--2 { color: #7A5A00;           background: #FCEFB4;              box-shadow: inset 0 0 0 1px #EDD27A; } /* amarillo pastel */
+.ic-pd--3 { color: var(--ic-warning); background: var(--ic-warning-bg); box-shadow: inset 0 0 0 1px var(--ic-naranja); }
+.ic-pd--4 { color: #FFFFFF;           background: var(--ic-danger);     box-shadow: inset 0 0 0 1px var(--ic-danger); }
+
+/* MOB: cosecha y rango de fechas de las gestiones, resaltados */
+.ic-mob-info {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--ic-space-2);
+  padding: var(--ic-space-3) var(--ic-space-4);
+  background: var(--ic-primary-soft);
+  border-left: 4px solid var(--ic-primary);
+  border-radius: var(--ic-radius);
+  color: var(--ic-text-strong);
+}
+.ic-mob-info p { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ic-space-2); }
+.ic-mob-info__etiqueta {
+  min-width: 150px;
+  font-size: var(--ic-fs-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ic-primary-active);
+}
 /* Casilla con el mismo lenguaje que los campos: píldora blanca contorneada */
 .ic-check {
   display: inline-flex;

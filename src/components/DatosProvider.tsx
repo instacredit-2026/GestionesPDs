@@ -8,6 +8,11 @@ import { construirSecciones, type Seccion } from '@/lib/resumen';
 import { useSesion } from '@/lib/sesion';
 import { ErrorSesion, supabase, traerCargas, traerCuentas, traerDias, traerGestionesDelDia } from '@/lib/supabase';
 import type { Carga, Cuenta, DiaGestion, Gestion, Parametros } from '@/lib/tipos';
+import { useMob, type EstadoMob } from './useMob';
+
+/** Cartera que se muestra en las pestañas: cuentas en PD o MOB de una cosecha. */
+export type Cartera = 'pd' | 'mob';
+const CLAVE_CARTERA = 'gestionespd.cartera';
 
 /** Un día que se puede elegir: tiene gestiones, listado o ambos. */
 export interface DiaDisponible {
@@ -18,6 +23,10 @@ export interface DiaDisponible {
 
 interface Estado {
   configurado: boolean;
+  cartera: Cartera;
+  elegirCartera: (c: Cartera) => void;
+  /** Datos y cálculos MOB (se leen al elegir la cartera MOB). */
+  mob: EstadoMob;
   cargando: boolean;
   error: string | null;
   /** Días con datos, del más reciente al más antiguo. */
@@ -88,6 +97,17 @@ export function DatosProvider({ children }: { children: ReactNode }) {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [parametros, setParametros] = useState<Parametros>({ ...PARAMETROS_DEFECTO, fechaPromesa: '' });
+  const [cartera, setCartera] = useState<Cartera>('pd');
+  const mob = useMob(cartera === 'mob', parametros.umbralPagos, expirar);
+
+  // La cartera elegida se recuerda en el navegador.
+  useEffect(() => {
+    if (localStorage.getItem(CLAVE_CARTERA) === 'mob') setCartera('mob');
+  }, []);
+  function elegirCartera(c: Cartera) {
+    setCartera(c);
+    localStorage.setItem(CLAVE_CARTERA, c);
+  }
 
   const listado = dia ? listadoPara(dia, listados) : null;
   const gestionesDelDia = dias.find((d) => d.dia === dia)?.gestiones ?? 0;
@@ -161,6 +181,9 @@ export function DatosProvider({ children }: { children: ReactNode }) {
 
   const valor: Estado = {
     configurado: supabase !== null,
+    cartera,
+    elegirCartera,
+    mob,
     cargando,
     error,
     dias,

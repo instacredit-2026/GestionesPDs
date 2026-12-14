@@ -1,4 +1,5 @@
 import { createClient, type PostgrestError, type SupabaseClient } from '@supabase/supabase-js';
+import type { CargaMob, CuentaMob } from './mob';
 import type { Carga, Cuenta, DiaGestion, Gestion } from './tipos';
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -42,7 +43,7 @@ function cliente(): SupabaseClient {
 }
 
 /** Trae todas las filas que cumplen el filtro, de a PAGINA. "orden" debe identificar cada fila (paginado estable). */
-async function traerTodo<T>(tabla: 'cuentas' | 'gestiones', filtro: Record<string, string | number>, orden: string[]): Promise<T[]> {
+async function traerTodo<T>(tabla: 'cuentas' | 'gestiones' | 'mob_cuentas' | 'mob_gestiones', filtro: Record<string, string | number>, orden: string[]): Promise<T[]> {
   const filas: T[] = [];
   for (let desde = 0; ; desde += PAGINA) {
     let q = cliente().from(tabla).select('*');
@@ -101,4 +102,42 @@ function normalizarGestiones(filas: Gestion[]): Gestion[] {
     monto_promesa: g.monto_promesa === null ? null : Number(g.monto_promesa),
     comentarios: g.comentarios ?? '',
   }));
+}
+
+// ───────────── MOB de una cosecha ─────────────
+
+const numeroONull = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+
+export async function traerCargasMob(): Promise<CargaMob[]> {
+  const { data, error } = await cliente().from('mob_cargas').select('*').order('fecha_archivo', { ascending: false });
+  if (error) throw fallo('la lista de archivos MOB', error);
+  return (data as CargaMob[]).map((c) => ({ ...c, fecha_archivo: sinT(c.fecha_archivo)! }));
+}
+
+export async function traerCuentasMob(cargaId: number): Promise<CuentaMob[]> {
+  const filas = await traerTodo<CuentaMob>('mob_cuentas', { carga_id: cargaId }, ['fila']);
+  return filas.map((c) => ({
+    ...c,
+    fecha_aprobado: sinT(c.fecha_aprobado),
+    fecha_formalizado: sinT(c.fecha_formalizado),
+    monto_pagare: numeroONull(c.monto_pagare),
+    mob: numeroONull(c.mob),
+    dia: numeroONull(c.dia),
+    monto_colocado: numeroONull(c.monto_colocado),
+    score: numeroONull(c.score),
+    pagos: numeroONull(c.pagos),
+    cuota: numeroONull(c.cuota),
+    pago: numeroONull(c.pago),
+    diff: numeroONull(c.diff),
+  }));
+}
+
+/** Gestiones MOB de una carga (ya vienen filtradas a los créditos del listado). */
+export async function traerGestionesMob(cargaId: number): Promise<Gestion[]> {
+  return normalizarGestiones(await traerTodo<Gestion>('mob_gestiones', { carga_id: cargaId }, ORDEN_GESTIONES));
+}
+
+/** Historial MOB de una Llave. */
+export async function traerGestionesMobDeLlave(llave: string): Promise<Gestion[]> {
+  return normalizarGestiones(await traerTodo<Gestion>('mob_gestiones', { llave }, ORDEN_GESTIONES));
 }
