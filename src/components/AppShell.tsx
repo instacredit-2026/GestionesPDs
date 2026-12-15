@@ -45,10 +45,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className={`ic-app${colapsado ? ' ic-app--collapsed' : ''}${abierto ? ' ic-app--nav-open' : ''}`}>
       <header className="ic-header">
-        <Link href="/" className="ic-header__brand" aria-label="Gestiones PD · Inicio">
+        <Link href="/" className="ic-header__brand" aria-label="Coreografía · Inicio">
           {/* eslint-disable-next-line @next/next/no-img-element -- sitio estático, imagen local */}
           <img src={asset('/marca/logo_claro.png')} alt="Instacredit" />
-          <span className="ic-header__app">Gestiones PD</span>
+          <span className="ic-header__app">Coreografía</span>
         </Link>
         <button
           className="ic-icon-btn"
@@ -118,7 +118,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <DatosProvider>{children}</DatosProvider>
         </div>
         <footer className="ic-footer">
-          <span>Gestiones PD · cuentas en PD y gestiones de cobro</span>
+          <span>Coreografía · cuentas en PD y gestiones de cobro</span>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={asset('/marca/logo_claro.png')} alt="Instacredit" />
           <span className="ic-footer__slogan">© {new Date().getFullYear()} · ¡Apoyándote siempre!</span>

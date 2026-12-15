@@ -54,7 +54,7 @@ export function Login({ aviso }: { aviso: Aviso | null }) {
           <img className="ic-login__hilo" src={asset('/marca/hilo_esquina_lima.png')} alt="" aria-hidden="true" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="ic-login__logo" src={asset('/marca/logo_claro.png')} alt="Instacredit" />
-          <p className="ic-login__app">Gestiones PD</p>
+          <p className="ic-login__app">Coreografía</p>
           <p className="ic-login__claim">Cada gestión Impacta Vidas.</p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="ic-login__mascota" src={asset('/marca/prestamito_senalando.png')} alt="" aria-hidden="true" />

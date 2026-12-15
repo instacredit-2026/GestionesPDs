@@ -9,7 +9,7 @@ import '@/styles/components.css';
 import '@/styles/extra.css';
 
 export const metadata: Metadata = {
-  title: 'Gestiones PD · Instacredit',
+  title: 'Coreografía · Instacredit',
   description: 'Resumen de gestiones de las cuentas en PD',
 };
 

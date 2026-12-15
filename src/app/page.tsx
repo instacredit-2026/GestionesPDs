@@ -18,7 +18,7 @@ export default function PaginaResumen() {
     <section className="ic-section">
       <Hero
         etiqueta={esMob ? 'MOB de cosecha · Resumen' : 'Gestiones PD · Resumen'}
-        titulo="Así va la gestión de cobro"
+        titulo="Así va la Coreografía de Cobro"
         mascota="prestamito_calculadora"
         bajada={
           esMob

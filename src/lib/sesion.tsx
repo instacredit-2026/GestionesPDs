@@ -29,7 +29,7 @@ interface EstadoSesion {
 
 const Contexto = createContext<EstadoSesion | null>(null);
 
-const SIN_SESION: Aviso = { tipo: 'warning', texto: 'No has iniciado sesión. Inicia sesión para ver Gestiones PD.' };
+const SIN_SESION: Aviso = { tipo: 'warning', texto: 'No has iniciado sesión. Inicia sesión para ver Coreografía.' };
 const EXPIRADA: Aviso = { tipo: 'danger', texto: 'Tu sesión expiró o ya no es válida. Inicia sesión de nuevo.' };
 const CERRADA: Aviso = { tipo: 'info', texto: 'Cerraste sesión.' };
 
