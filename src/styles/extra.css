@@ -12,10 +12,12 @@
   margin-bottom: var(--ic-space-4);
 }
 
-/* Fecha de gestión (PD): campo más ancho y alto, con la fecha en grande */
-.ic-field--fecha { grid-column: 1 / -1; max-width: 520px; }
+/* Fecha de gestión (PD): mismo ancho y alto que una tarjeta de la barra de carteras (1/3 de la fila, 68 px),
+   con la fecha en grande. En celular ocupa todo el ancho. */
+.ic-field--fecha { grid-column: 1 / -1; max-width: calc((100% - 2 * var(--ic-space-4)) / 3); }
+@media (max-width: 599.98px) { .ic-field--fecha { max-width: none; } }
 .ic-field--fecha .ic-select {
-  height: 66px;
+  height: 68px;
   padding-top: 26px;
   font-family: var(--ic-font-display);
   font-size: var(--ic-fs-lg);
