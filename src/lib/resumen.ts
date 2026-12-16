@@ -13,8 +13,8 @@ export interface Fila {
   valor: number;
   /** id de la fila sobre la que se calcula el %; undefined = sin %. */
   base?: string;
-  /** 0 = principal, 1 = "de ellas". */
-  nivel?: 0 | 1;
+  /** 0 = principal, 1 = "de ellas", 2 = desglose de una fila de nivel 1. */
+  nivel?: 0 | 1 | 2;
   formato?: 'entero' | 'decimal';
   /** Celda adicional (Total gestiones en la sección de cantidad de gestiones). */
   extraId?: string;
@@ -30,7 +30,9 @@ export interface Seccion {
 }
 
 export const ENCABEZADOS = ['Concepto', 'Cantidad', '%', 'Base del %'];
-export const ENCABEZADOS_GESTIONES = ['Concepto', 'Cuentas', '% de cuentas', 'Base del %', 'Total gestiones'];
+/** Sin columnas de %: solo cantidades. */
+export const ENCABEZADOS_CANTIDAD = ['Concepto', 'Cantidad'];
+export const ENCABEZADOS_GESTIONES = ['Concepto', 'Cuentas', '% de cuentas', 'Total gestiones'];
 
 const contar = <T>(xs: T[], f: (x: T) => boolean) => xs.reduce((n, x) => n + (f(x) ? 1 : 0), 0);
 
@@ -125,17 +127,37 @@ export function construirSecciones(cuentas: CuentaCalculada[], p: Parametros): S
     ],
   });
 
-  // 6 ─ Promesas vencidas y Codigo Accion VCD / VOC
+  // 6 ─ Promesas vencidas con visitas realizadas (Codigo Accion VCD / VOC)
   const nVenc = contar(d, (c) => c.estatus_promesa.toUpperCase() === 'VENCIDA');
   const nVencCod = contar(d, (c) => c.vencida_con_vcd_voc === true);
+  // Una cuenta con gestiones VOC y VCD cuenta en las dos filas.
+  const nVoc = contar(d, (c) => c.vencida_con_voc === true);
+  const nVcd = contar(d, (c) => c.vencida_con_vcd === true);
   secciones.push({
     id: 'vencidas',
     titulo: 'Promesas vencidas con visitas realizadas',
     encabezados: ENCABEZADOS,
     filas: [
       { id: 'venc', concepto: 'Cuentas con promesa vencida', valor: nVenc, base: 'total' },
-      { id: 'venc_cod', concepto: 'Con código de acción VCD o VOC', valor: nVencCod, base: 'venc', nivel: 1 },
-      { id: 'venc_sin', concepto: 'Sin código VCD / VOC', valor: nVenc - nVencCod, base: 'venc', nivel: 1 },
+      { id: 'venc_cod', concepto: 'Con visitas', valor: nVencCod, base: 'venc', nivel: 1 },
+      { id: 'venc_voc', concepto: 'VOC', valor: nVoc, base: 'venc_cod', nivel: 2 },
+      { id: 'venc_vcd', concepto: 'VCD', valor: nVcd, base: 'venc_cod', nivel: 2 },
+      { id: 'venc_sin', concepto: 'Sin visitas', valor: nVenc - nVencCod, base: 'venc', nivel: 1 },
+    ],
+  });
+
+  // 7 ─ Pagos parciales por PD: Pagos mayor a 0 % y menor a 100 % (1.0 = 100 %; Pagos vacío no cuenta)
+  const parciales = d.filter((c) => c.pagos !== null && c.pagos > 0 && c.pagos < 1);
+  const pdDe = (c: CuentaCalculada) => (c.pd ?? '').trim() || 'Sin PD';
+  const pds = [...new Set(d.map(pdDe))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
+  secciones.push({
+    id: 'parciales',
+    titulo: 'Cuentas con pago parcial por PD',
+    encabezados: ENCABEZADOS_CANTIDAD,
+    filas: [
+      { id: 'parcial_cuentas', concepto: 'Total de cuentas', valor: total },
+      ...pds.map((pd): Fila => ({ id: `parcial:${pd}`, concepto: `${pd} con pago parcial`, valor: contar(parciales, (c) => pdDe(c) === pd), nivel: 1 })),
+      { id: 'parcial', concepto: 'Total con pago parcial (más de 0 % y menos de 100 %)', valor: parciales.length, total: true },
     ],
   });
 

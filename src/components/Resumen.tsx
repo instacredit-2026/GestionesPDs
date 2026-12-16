@@ -7,6 +7,8 @@ const fmtPorc = (x: number | null) => (x === null ? '' : `${(x * 100).toFixed(1)
 /** Tabla de una sección del resumen: Concepto · Cantidad · % · Base del % (· Total gestiones). */
 export function TablaSeccion({ seccion, numero, valores }: { seccion: Seccion; numero: number; valores: Record<string, number> }) {
   const conExtra = seccion.filas.some((f) => f.extraId);
+  const conPorc = seccion.encabezados.some((e) => e.startsWith('%'));
+  const conBase = seccion.encabezados.includes(BASE);
   return (
     <div className="ic-card ic-resumen-card">
       <h3 className="ic-card__title">
@@ -17,7 +19,7 @@ export function TablaSeccion({ seccion, numero, valores }: { seccion: Seccion; n
           <thead>
             <tr>
               {seccion.encabezados.map((e, i) => (
-                <th key={e} className={i > 0 && i !== 3 ? 'ic-num' : undefined}>
+                <th key={e} className={i > 0 && e !== BASE ? 'ic-num' : undefined}>
                   {e}
                 </th>
               ))}
@@ -26,10 +28,10 @@ export function TablaSeccion({ seccion, numero, valores }: { seccion: Seccion; n
           <tbody>
             {seccion.filas.map((f) => (
               <tr key={f.id} className={f.total ? 'ic-fila-total' : undefined}>
-                <td className={f.nivel === 1 ? 'ic-sangria' : undefined}>{f.concepto}</td>
+                <td className={f.nivel === 1 ? 'ic-sangria' : f.nivel === 2 ? 'ic-sangria-2' : undefined}>{f.concepto}</td>
                 <td className="ic-num">{f.formato === 'decimal' ? f.valor.toFixed(2).replace('.', ',') : fmtEntero(f.valor)}</td>
-                <td className="ic-num">{fmtPorc(porcentaje(f, valores))}</td>
-                <td className="ic-text-muted">{f.base ? (NOMBRES_BASE[f.base] ?? f.base) : ''}</td>
+                {conPorc && <td className="ic-num">{fmtPorc(porcentaje(f, valores))}</td>}
+                {conBase && <td className="ic-text-muted">{f.base ? (NOMBRES_BASE[f.base] ?? f.base) : ''}</td>}
                 {conExtra && <td className="ic-num">{f.extraValor !== undefined ? fmtEntero(f.extraValor) : ''}</td>}
               </tr>
             ))}
@@ -40,6 +42,8 @@ export function TablaSeccion({ seccion, numero, valores }: { seccion: Seccion; n
   );
 }
 
+const BASE = 'Base del %';
+
 /** Nombre corto de la fila que sirve de base del %. */
 const NOMBRES_BASE: Record<string, string> = {
   total: 'Total',
@@ -49,6 +53,7 @@ const NOMBRES_BASE: Record<string, string> = {
   corte: 'Corte ≤ límite',
   prom: 'Promesas',
   venc: 'Vencidas',
+  venc_cod: 'Con visita',
 };
 
 /** Tarjetas KPI con las cifras principales. */
@@ -60,7 +65,7 @@ export function Kpis({ secciones }: { secciones: Seccion[] }) {
     { tono: 'navy', titulo: 'Cuentas gestionadas', valor: pct(v.con_fg, v.total), detalle: `${fmtEntero(v.con_fg)} de ${fmtEntero(v.total)} · ${fmtEntero(v.sin_fg)} sin gestión` },
     { tono: 'cielo', titulo: 'Corte gestionado por correo', valor: pct(v.corte_correo, v.corte), detalle: `${fmtEntero(v.corte_correo)} de ${fmtEntero(v.corte)} cuentas` },
     { tono: 'amarillo', titulo: 'Promesas sin gestionar', valor: fmtEntero(v.prom_sg), detalle: `de ${fmtEntero(v.prom)} promesas en el rango` },
-    { tono: 'naranja', titulo: 'Vencidas sin VCD / VOC', valor: fmtEntero(v.venc_sin), detalle: `de ${fmtEntero(v.venc)} promesas vencidas` },
+    { tono: 'naranja', titulo: 'Vencidas sin Visitas', valor: fmtEntero(v.venc_sin), detalle: `de ${fmtEntero(v.venc)} promesas vencidas` },
   ];
   return (
     <div className="ic-kpis">

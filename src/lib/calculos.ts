@@ -31,6 +31,10 @@ export interface CuentaCalculada extends Cuenta {
   promesa_en_rango: boolean;
   /** Solo si Estatus Promesa = Vencida: alguna gestión con Codigo Accion VCD/VOC. null si no está vencida. */
   vencida_con_vcd_voc: boolean | null;
+  /** Solo si Estatus Promesa = Vencida: alguna gestión con Codigo Accion VCD. null si no está vencida. */
+  vencida_con_vcd: boolean | null;
+  /** Solo si Estatus Promesa = Vencida: alguna gestión con Codigo Accion VOC. null si no está vencida. */
+  vencida_con_voc: boolean | null;
 }
 
 export interface ResultadoCalculo {
@@ -75,13 +79,18 @@ export function calcularColumnas(cuentas: Cuenta[], gestiones: Gestion[], p: Par
   const primera = new Map<string, Gestion>();
   const comentarioCorreo = new Map<string, string>();
   const llavesConCodigo = new Set<string>();
+  const llavesVcd = new Set<string>();
+  const llavesVoc = new Set<string>();
   const esCorreo = marcarCorreo(g, p.patronCorreo);
 
   for (const x of g) {
     conteo.set(x.llave, (conteo.get(x.llave) ?? 0) + 1);
     if (!primera.has(x.llave)) primera.set(x.llave, x);
     if (!comentarioCorreo.has(x.llave) && esCorreo(x)) comentarioCorreo.set(x.llave, x.comentarios);
-    if (CODIGOS_VENCIDA.includes((x.codigo_accion ?? '').trim().toUpperCase())) llavesConCodigo.add(x.llave);
+    const codigo = (x.codigo_accion ?? '').trim().toUpperCase();
+    if (CODIGOS_VENCIDA.includes(codigo)) llavesConCodigo.add(x.llave);
+    if (codigo === 'VCD') llavesVcd.add(x.llave);
+    if (codigo === 'VOC') llavesVoc.add(x.llave);
   }
 
   const desde = p.fechaPromesa;
@@ -106,6 +115,8 @@ export function calcularColumnas(cuentas: Cuenta[], gestiones: Gestion[], p: Par
       promesa_fecha: promesa,
       promesa_en_rango: promesa !== null && promesa >= desde && promesa <= hasta,
       vencida_con_vcd_voc: vencida ? llavesConCodigo.has(c.llave) : null,
+      vencida_con_vcd: vencida ? llavesVcd.has(c.llave) : null,
+      vencida_con_voc: vencida ? llavesVoc.has(c.llave) : null,
     };
   });
 

@@ -89,11 +89,12 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr));
   gap: var(--ic-space-6);
-  align-items: start;
+  align-items: stretch; /* las tarjetas de una misma fila miden lo mismo */
 }
 .ic-table--resumen td, .ic-table--resumen th { padding: var(--ic-space-2) var(--ic-space-3); }
 .ic-fila-total td { font-weight: var(--ic-fw-bold); color: var(--ic-navy); background: var(--ic-primary-soft); }
 .ic-sangria { padding-left: var(--ic-space-8) !important; }
+.ic-sangria-2 { padding-left: var(--ic-space-12) !important; }
 
 /* Tablas de detalle */
 .ic-table--compacta { font-size: var(--ic-fs-sm); }
