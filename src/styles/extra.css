@@ -167,6 +167,7 @@
 .ic-barras__barra { display: block; height: 100%; background: var(--ic-primary); border-radius: var(--ic-radius-sm); min-width: 2px; }
 .ic-barras__barra--alerta { background: var(--ic-naranja); }
 .ic-barras__valor { font-variant-numeric: tabular-nums; font-weight: var(--ic-fw-medium); }
+.ic-barras--monto .ic-barras__fila { grid-template-columns: 140px 1fr 150px; }
 .ic-barras__valor small { color: var(--ic-text-muted); font-weight: var(--ic-fw-regular); }
 
 /* ---------- Banner de página (hero) ---------- */
@@ -291,6 +292,7 @@
   .ic-hero__mascota { display: none; }
   .ic-kpi__valor { font-size: 2.1rem; }
   .ic-barras__fila { grid-template-columns: 100px 1fr 70px; }
+  .ic-barras--monto .ic-barras__fila { grid-template-columns: 100px 1fr 110px; }
 }
 
 /* ---------- Usuario en el header ---------- */

@@ -207,3 +207,23 @@ create policy "lectura mob_gestiones" on public.mob_gestiones for select to auth
 revoke all on public.mob_cargas, public.mob_cuentas, public.mob_gestiones from anon;
 grant select on public.mob_cargas, public.mob_cuentas, public.mob_gestiones to authenticated;
 revoke insert, update, delete, truncate on public.mob_cargas, public.mob_cuentas, public.mob_gestiones from authenticated;
+
+-- ───────────── Llamada de bienvenida (migración 20261216000000_bienvenida.sql) ─────────────
+create table if not exists public.bienvenida_resumen (
+  id                 bigint generated always as identity primary key,
+  archivo_bitacora   text        not null,
+  archivo_llamadas   text        not null,
+  formalizado_desde  date,
+  formalizado_hasta  date,
+  datos              jsonb       not null,   -- ResumenBienvenida (src/lib/bienvenida.ts)
+  cargado_en         timestamptz not null default now()
+);
+
+-- Seguridad: igual que PD y MOB. Solo usuarios con sesión leen; nadie escribe desde el sitio.
+alter table public.bienvenida_resumen enable row level security;
+drop policy if exists "lectura bienvenida_resumen" on public.bienvenida_resumen;
+create policy "lectura bienvenida_resumen" on public.bienvenida_resumen for select to authenticated using (true);
+
+revoke all on public.bienvenida_resumen from anon;
+grant select on public.bienvenida_resumen to authenticated;
+revoke insert, update, delete, truncate on public.bienvenida_resumen from authenticated;

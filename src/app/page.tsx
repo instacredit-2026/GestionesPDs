@@ -1,5 +1,6 @@
 'use client';
 
+import { Bienvenida } from '@/components/Bienvenida';
 import { EstadoDatos, PanelParametros, SelectorFecha, useHayDatos, useListo } from '@/components/Controles';
 import { useDatos } from '@/components/DatosProvider';
 import { Hero } from '@/components/Hero';
@@ -12,16 +13,22 @@ export default function PaginaResumen() {
   const listo = useListo();
   const hayDatos = useHayDatos();
   const esMob = d.cartera === 'mob';
+  const esBienvenida = d.cartera === 'bienvenida';
+  const rb = d.bienvenida.carga?.datos ?? null;
   const secciones = esMob ? d.mob.secciones : d.secciones;
   const valores = valoresPorId(secciones);
   return (
     <section className="ic-section">
       <Hero
-        etiqueta={esMob ? 'MOB de cosecha · Resumen' : 'Gestiones PD · Resumen'}
-        titulo="Así va la Coreografía de Cobro"
+        etiqueta={esBienvenida ? 'Llamada de bienvenida · Resumen' : esMob ? 'MOB de cosecha · Resumen' : 'Gestiones PD · Resumen'}
+        titulo={esBienvenida ? 'Así va la Llamada de Bienvenida' : 'Así va la Coreografía de Cobro'}
         mascota="prestamito_calculadora"
         bajada={
-          esMob
+          esBienvenida
+            ? rb
+              ? `Formalizadas del ${formatoFecha(rb.formalizacion?.desde)} al ${formatoFecha(rb.formalizacion?.hasta)} · ${rb.totales.cuentas} cuentas · llamadas hasta el ${formatoFecha(rb.llamadas?.hasta, true)}.`
+              : 'Cuentas formalizadas del mes y sus llamadas de bienvenida.'
+            : esMob
             ? d.mob.listado
               ? `${d.mob.etiqueta} · cosecha ${d.mob.cosechas.map((c) => formatoFecha(c)).join(', ')} · ${d.mob.listado.filas} cuentas · ${d.mob.gestiones.length} gestiones en total.`
               : 'Cuentas y gestiones de los MOB de una cosecha.'
@@ -33,7 +40,8 @@ export default function PaginaResumen() {
       <EstadoDatos />
       <SelectorFecha />
       {hayDatos && <PanelParametros />}
-      {listo && (
+      {listo && esBienvenida && rb && <Bienvenida r={rb} />}
+      {listo && !esBienvenida && (
         <>
           {esMob ? <KpisMob secciones={secciones} etiqueta={d.mob.etiqueta ?? 'MOB'} /> : <Kpis secciones={secciones} />}
           {!esMob && d.calculo!.gestionesIgnoradas > 0 && (

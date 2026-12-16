@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
+import { SoloResumenBienvenida } from '@/components/Bienvenida';
 import { EstadoDatos, SelectorFecha, useListo } from '@/components/Controles';
 import { useDatos } from '@/components/DatosProvider';
 import { Hero } from '@/components/Hero';
@@ -222,6 +223,8 @@ function Gestiones() {
 }
 
 export default function PaginaGestiones() {
+  const { cartera } = useDatos();
+  if (cartera === 'bienvenida') return <SoloResumenBienvenida />;
   return (
     <Suspense fallback={<p className="ic-text-muted">Cargando…</p>}>
       <Gestiones />

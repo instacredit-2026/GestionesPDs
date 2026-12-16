@@ -1,4 +1,5 @@
 import { createClient, type PostgrestError, type SupabaseClient } from '@supabase/supabase-js';
+import type { ResumenBienvenida } from './bienvenida';
 import type { CargaMob, CuentaMob } from './mob';
 import type { Carga, Cuenta, DiaGestion, Gestion } from './tipos';
 
@@ -140,4 +141,25 @@ export async function traerGestionesMob(cargaId: number): Promise<Gestion[]> {
 /** Historial MOB de una Llave. */
 export async function traerGestionesMobDeLlave(llave: string): Promise<Gestion[]> {
   return normalizarGestiones(await traerTodo<Gestion>('mob_gestiones', { llave }, ORDEN_GESTIONES));
+}
+
+// ───────────── Llamada de bienvenida ─────────────
+
+/** Resumen de la llamada de bienvenida tal como lo calculó el script local (solo cifras agrupadas). */
+export interface CargaBienvenida {
+  archivo_bitacora: string;
+  archivo_llamadas: string;
+  cargado_en: string;
+  datos: ResumenBienvenida;
+}
+
+/** El resumen más reciente; null si todavía no se cargó ninguno. */
+export async function traerBienvenida(): Promise<CargaBienvenida | null> {
+  const { data, error } = await cliente()
+    .from('bienvenida_resumen')
+    .select('archivo_bitacora, archivo_llamadas, cargado_en, datos')
+    .order('cargado_en', { ascending: false })
+    .limit(1);
+  if (error) throw fallo('el resumen de la llamada de bienvenida', error);
+  return (data?.[0] as CargaBienvenida | undefined) ?? null;
 }

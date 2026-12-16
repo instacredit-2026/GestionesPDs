@@ -7,6 +7,7 @@ import path from 'node:path';
 import iconv from 'iconv-lite';
 import * as XLSX from 'xlsx';
 import { ErrorEntrada, parsearCuentas, parsearGestiones } from '../src/lib/lectura';
+import { parsearBitacora, parsearLlamadas, tablaDeCsv, type Formalizada, type Llamada } from '../src/lib/bienvenida';
 import { parsearCuentasMob, type CuentaMob } from '../src/lib/mob';
 import type { Cuenta, Gestion, TipoCarga } from '../src/lib/tipos';
 
@@ -14,6 +15,7 @@ export const CARPETA_PROYECTO = path.resolve(import.meta.dirname, '..');
 export const CARPETA_ENTRADA = path.join(CARPETA_PROYECTO, 'INPUT');
 export const CARPETA_CUENTAS = path.join(CARPETA_ENTRADA, 'Listado de cuentas en PD');
 export const CARPETA_GESTIONES = path.join(CARPETA_ENTRADA, 'GestionesMacroConsolidado');
+export const CARPETA_BIENVENIDA = path.join(CARPETA_ENTRADA, 'Llamada Bienvenida');
 
 export interface ArchivoEntrada {
   tipo: TipoCarga;
@@ -109,7 +111,7 @@ export function leerGestiones(
   return parsearGestiones(decodificar(leerBytes(a.ruta)), a.nombre, a.fecha, '~', incluir);
 }
 
-function leerTabla(a: ArchivoEntrada): unknown[][] {
+function leerTabla(a: { ruta: string }): unknown[][] {
   const libro = XLSX.read(leerBytes(a.ruta), { type: 'buffer', cellDates: false });
   const hoja = libro.Sheets[libro.SheetNames[0]];
   return XLSX.utils.sheet_to_json<unknown[]>(hoja, { header: 1, raw: true, defval: null, blankrows: false });
@@ -121,4 +123,53 @@ export function leerCuentas(a: ArchivoEntrada): { filas: Cuenta[]; advertencias:
 
 export function leerCuentasMob(a: ArchivoEntrada): { filas: CuentaMob[]; advertencias: string[] } {
   return parsearCuentasMob(leerTabla(a), a.nombre);
+}
+
+// ───────────── Llamada de bienvenida ─────────────
+
+export interface ArchivoBienvenida {
+  ruta: string;
+  nombre: string;
+}
+
+/** Última fecha AAAA-MM-DD del nombre ("Bitacoras Formalizada 2026-12-01-2026-12-16.xlsx" → 2026-12-16). */
+const ultimaFecha = (nombre: string) => nombre.match(/\d{4}-\d{2}-\d{2}/g)?.at(-1) ?? '';
+
+/**
+ * Archivos más recientes de INPUT/Llamada Bienvenida: la bitácora (nombre empieza con "Bitacora", .xlsx) y las
+ * gestiones de llamadas (nombre empieza con "Gestiones", .csv o .xlsx). Más reciente = última fecha del nombre
+ * y, a igual fecha, el modificado más tarde.
+ */
+export function archivosBienvenida(): { bitacora: ArchivoBienvenida | null; llamadas: ArchivoBienvenida | null; ignorados: string[] } {
+  let nombres: string[];
+  try {
+    nombres = readdirSync(CARPETA_BIENVENIDA);
+  } catch {
+    throw new ErrorEntrada(`No existe la carpeta ${CARPETA_BIENVENIDA}.`);
+  }
+  const archivos = nombres
+    .filter((n) => !n.startsWith('~$') && statSync(path.join(CARPETA_BIENVENIDA, n)).isFile())
+    .map((nombre) => {
+      const ruta = path.join(CARPETA_BIENVENIDA, nombre);
+      return { ruta, nombre, orden: `${ultimaFecha(nombre)} ${statSync(ruta).mtime.toISOString()}` };
+    })
+    .sort((a, b) => a.orden.localeCompare(b.orden));
+  const bitacoras = archivos.filter((a) => /^bit[aá]cora/i.test(a.nombre) && /\.xlsx$/i.test(a.nombre));
+  const llamadas = archivos.filter((a) => /^gesti[oó]n/i.test(a.nombre) && /\.(csv|xlsx)$/i.test(a.nombre));
+  const usados = new Set([...bitacoras, ...llamadas]);
+  const quitar = ({ ruta, nombre }: { ruta: string; nombre: string }) => ({ ruta, nombre });
+  return {
+    bitacora: bitacoras.length ? quitar(bitacoras.at(-1)!) : null,
+    llamadas: llamadas.length ? quitar(llamadas.at(-1)!) : null,
+    ignorados: archivos.filter((a) => !usados.has(a)).map((a) => a.nombre),
+  };
+}
+
+export function leerBitacora(a: ArchivoBienvenida): { filas: Formalizada[]; advertencias: string[] } {
+  return parsearBitacora(leerTabla(a), a.nombre);
+}
+
+export function leerLlamadas(a: ArchivoBienvenida): { filas: Llamada[]; advertencias: string[] } {
+  const tabla = /\.csv$/i.test(a.nombre) ? tablaDeCsv(decodificar(leerBytes(a.ruta))) : leerTabla(a);
+  return parsearLlamadas(tabla, a.nombre);
 }

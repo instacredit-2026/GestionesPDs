@@ -10,6 +10,7 @@
     "cargar": "tsx scripts/cargar.ts",
     "cargar:limpiar": "tsx scripts/cargar.ts --limpiar",
     "cargar:mob": "tsx scripts/cargar-mob.ts",
+    "cargar:bienvenida": "tsx scripts/cargar-bienvenida.ts",
     "verificar": "tsx scripts/verificar.ts",
     "verificar:mob": "tsx scripts/verificar-mob.ts"
   },

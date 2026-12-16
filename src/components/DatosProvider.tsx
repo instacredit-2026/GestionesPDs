@@ -6,12 +6,21 @@ import { formatoFecha } from '@/lib/fechas';
 import { listadoCercano } from '@/lib/listados';
 import { construirSecciones, type Seccion } from '@/lib/resumen';
 import { useSesion } from '@/lib/sesion';
-import { ErrorSesion, supabase, traerCargas, traerCuentas, traerDias, traerGestionesDelDia } from '@/lib/supabase';
+import { ErrorSesion, supabase, traerBienvenida, traerCargas, traerCuentas, traerDias, traerGestionesDelDia, type CargaBienvenida } from '@/lib/supabase';
 import type { Carga, Cuenta, DiaGestion, Gestion, Parametros } from '@/lib/tipos';
 import { useMob, type EstadoMob } from './useMob';
 
-/** Cartera que se muestra en las pestañas: cuentas en PD o MOB de una cosecha. */
-export type Cartera = 'pd' | 'mob';
+/** Cartera que se muestra en las pestañas: cuentas en PD, MOB de una cosecha o llamada de bienvenida. */
+export type Cartera = 'pd' | 'mob' | 'bienvenida';
+
+/** Resumen de la llamada de bienvenida (se lee al elegir esa cartera; solo trae cifras ya calculadas). */
+export interface EstadoBienvenida {
+  cargando: boolean;
+  error: string | null;
+  /** null: todavía no se leyó o no hay ninguno cargado. */
+  carga: CargaBienvenida | null;
+  leido: boolean;
+}
 const CLAVE_CARTERA = 'gestionespd.cartera';
 
 /** Un día que se puede elegir: tiene gestiones, listado o ambos. */
@@ -27,6 +36,7 @@ interface Estado {
   elegirCartera: (c: Cartera) => void;
   /** Datos y cálculos MOB (se leen al elegir la cartera MOB). */
   mob: EstadoMob;
+  bienvenida: EstadoBienvenida;
   cargando: boolean;
   error: string | null;
   /** Días con datos, del más reciente al más antiguo. */
@@ -99,11 +109,26 @@ export function DatosProvider({ children }: { children: ReactNode }) {
   const [parametros, setParametros] = useState<Parametros>({ ...PARAMETROS_DEFECTO, fechaPromesa: '' });
   const [cartera, setCartera] = useState<Cartera>('pd');
   const mob = useMob(cartera === 'mob', parametros.umbralPagos, expirar);
+  const [bienvenida, setBienvenida] = useState<EstadoBienvenida>({ cargando: false, error: null, carga: null, leido: false });
 
   // La cartera elegida se recuerda en el navegador.
   useEffect(() => {
-    if (localStorage.getItem(CLAVE_CARTERA) === 'mob') setCartera('mob');
+    const guardada = localStorage.getItem(CLAVE_CARTERA);
+    if (guardada === 'mob' || guardada === 'bienvenida') setCartera(guardada);
   }, []);
+
+  // Resumen de bienvenida: la primera vez que se elige la cartera.
+  useEffect(() => {
+    if (cartera !== 'bienvenida' || bienvenida.leido || bienvenida.cargando || !supabase) return;
+    setBienvenida((b) => ({ ...b, cargando: true, error: null }));
+    traerBienvenida()
+      .then((carga) => setBienvenida({ cargando: false, error: null, carga, leido: true }))
+      .catch((e: Error) => {
+        if (e instanceof ErrorSesion) expirar();
+        setBienvenida({ cargando: false, error: e instanceof ErrorSesion ? null : e.message, carga: null, leido: true });
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cartera]);
   function elegirCartera(c: Cartera) {
     setCartera(c);
     localStorage.setItem(CLAVE_CARTERA, c);
@@ -184,6 +209,7 @@ export function DatosProvider({ children }: { children: ReactNode }) {
     cartera,
     elegirCartera,
     mob,
+    bienvenida,
     cargando,
     error,
     dias,

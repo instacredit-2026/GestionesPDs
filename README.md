@@ -78,6 +78,25 @@ las tres pestañas (Resumen, Cuentas, Gestiones). En MOB:
 `npm run verificar:mob -- --excel "<ruta del Resumen de cuentas … MOB ….xlsx>"` calcula el resumen MOB con los
 archivos de INPUT y lo compara cuenta por cuenta con el Excel de cosecha (se comprobó: 33 de 33 iguales).
 
+## Llamada de bienvenida
+
+Cruza la **Bitácora de cuentas formalizadas** del mes con las **Gestiones de llamadas** de bienvenida, por número de
+solicitud. Los archivos van en `INPUT/Llamada Bienvenida/` (ignorados por git) y se usa el más reciente de cada uno:
+
+- `Bitacoras Formalizada AAAA-MM-DD-AAAA-MM-DD.xlsx` (Fecha_Formalizado, # de solicitud, Suc_Origen, Medio_Captacion,
+  Categorizacion, Monto_Colocado, …)
+- `Gestiones LLamadas AAAA-MM-DD_AAAA-MM-DD.csv` (separado por `;`: NUMERO DE SOLICITUD, ESTATUS DE LLAMADA,
+  Hora Intento, …; una fila por intento)
+
+**Carga Bienvenida.cmd** (`npm run cargar:bienvenida`) calcula todo **en este equipo** y sube a Supabase solo el
+resumen (tabla `bienvenida_resumen`: cantidades y montos agrupados, sin nombres, cédulas, teléfonos ni números de
+solicitud). Reemplaza el resumen anterior. `npm run cargar:bienvenida -- --validar` solo lo muestra en consola.
+
+En el sitio, el botón *Llamada de bienvenida* muestra en Resumen: formalizadas vs solicitudes con llamada, cobertura
+(total y hasta el **corte**: última fecha de formalización con alguna cuenta llamada; las posteriores aún no tocaba
+llamarlas), contactadas (algún intento distinto de NO CONTESTA), resultado de las llamadas y monto colocado por
+sucursal, medio de captación, categorización y fecha. Cuentas y Gestiones no tienen detalle para esta cartera.
+
 ## El sitio
 
 | Página | Contenido |

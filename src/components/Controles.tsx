@@ -4,13 +4,14 @@ import { fechaPromesaFin } from '@/lib/calculos';
 import { formatoFecha } from '@/lib/fechas';
 import { useDatos } from './DatosProvider';
 
-/** Cartera que muestran las pestañas: PD o MOB de una cosecha. */
+/** Cartera que muestran las pestañas: PD, MOB de una cosecha o llamada de bienvenida. */
 export function SelectorCartera() {
   const d = useDatos();
   if (!d.configurado) return null;
   const opciones = [
     { id: 'pd', texto: 'Cuentas en PD' },
     { id: 'mob', texto: 'MOB de cosecha' },
+    { id: 'bienvenida', texto: 'Llamada de bienvenida' },
   ] as const;
   return (
     <div className="ic-chips ic-mb-4" role="group" aria-label="Cartera">
@@ -36,6 +37,7 @@ export function SelectorCartera() {
 export function SelectorFecha() {
   const d = useDatos();
   if (d.cartera === 'mob') return <SelectorFechaMob />;
+  if (d.cartera === 'bienvenida') return <SelectorCartera />;
   return (
     <>
       <SelectorCartera />
@@ -104,6 +106,7 @@ function SelectorFechaMob() {
 /** Hay datos de la cartera elegida (para mostrar los parámetros). */
 export function useHayDatos(): boolean {
   const d = useDatos();
+  if (d.cartera === 'bienvenida') return d.bienvenida.carga !== null;
   return d.cartera === 'mob' ? d.mob.listado !== null : d.dias.length > 0;
 }
 
@@ -115,7 +118,7 @@ export function useHayDatos(): boolean {
 export function PanelParametros() {
   const { parametros: p, setParametros, cartera } = useDatos();
   const set = (cambios: Partial<typeof p>) => setParametros({ ...p, ...cambios });
-  if (cartera === 'mob') return null;
+  if (cartera !== 'pd') return null;
   return (
     <details className="ic-card ic-parametros">
       <summary>
@@ -182,6 +185,20 @@ export function EstadoDatos() {
       </div>
     );
   }
+  if (d.cartera === 'bienvenida') {
+    const b = d.bienvenida;
+    if (b.error) return <div className="ic-alert ic-alert--danger">{b.error}</div>;
+    if (b.cargando || !b.leido) return <p className="ic-text-muted" aria-live="polite">Cargando llamada de bienvenida…</p>;
+    if (!b.carga) {
+      return (
+        <div className="ic-alert ic-alert--info">
+          Todavía no hay datos de llamada de bienvenida. Deje la bitácora de formalizadas y las gestiones de llamadas en{' '}
+          <code>INPUT/Llamada Bienvenida</code> y ejecute <b>Carga Bienvenida</b> (o <code>npm run cargar:bienvenida</code>).
+        </div>
+      );
+    }
+    return null;
+  }
   if (d.cartera === 'mob') {
     const m = d.mob;
     if (m.error) return <div className="ic-alert ic-alert--danger">{m.error}</div>;
@@ -215,6 +232,7 @@ export function EstadoDatos() {
 
 export function useListo(): boolean {
   const d = useDatos();
+  if (d.cartera === 'bienvenida') return d.configurado && !d.bienvenida.error && !d.bienvenida.cargando && d.bienvenida.carga !== null;
   if (d.cartera === 'mob') return d.configurado && !d.mob.error && !d.mob.cargando && d.mob.calculo !== null;
   return d.configurado && !d.error && !d.cargando && d.calculo !== null;
 }

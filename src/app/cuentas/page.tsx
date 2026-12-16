@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { EstadoDatos, PanelParametros, SelectorFecha, useHayDatos, useListo } from '@/components/Controles';
+import { SoloResumenBienvenida } from '@/components/Bienvenida';
 import { CuentasMob } from '@/components/CuentasMob';
 import { useDatos } from '@/components/DatosProvider';
 import { Hero } from '@/components/Hero';
@@ -68,6 +69,7 @@ function clasePd(pd: string): string {
 
 export default function PaginaCuentas() {
   const { cartera } = useDatos();
+  if (cartera === 'bienvenida') return <SoloResumenBienvenida />;
   return cartera === 'mob' ? <CuentasMob /> : <CuentasPd />;
 }
 
