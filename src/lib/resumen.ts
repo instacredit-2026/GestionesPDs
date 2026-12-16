@@ -19,6 +19,8 @@ export interface Fila {
   /** Celda adicional (Total gestiones en la sección de cantidad de gestiones). */
   extraId?: string;
   extraValor?: number;
+  /** % ya calculado (en lugar de valor / base), p. ej. gestiones / cuentas de cada PD. */
+  pct?: number;
   total?: boolean;
 }
 
@@ -27,12 +29,16 @@ export interface Seccion {
   titulo: string;
   encabezados: string[];
   filas: Fila[];
+  /** Filas que no van en la tabla, solo en la gráfica (cuentas según cantidad de gestiones: g0…g4). */
+  barras?: Fila[];
 }
 
 export const ENCABEZADOS = ['Concepto', 'Cantidad', '%', 'Base del %'];
 /** Sin columnas de %: solo cantidades. */
 export const ENCABEZADOS_CANTIDAD = ['Concepto', 'Cantidad'];
 export const ENCABEZADOS_GESTIONES = ['Concepto', 'Cuentas', '% de cuentas', 'Total gestiones'];
+/** Gestiones por PD: el % va al final y es gestiones del PD / cuentas del PD. */
+export const ENCABEZADOS_GESTIONES_PD = ['Concepto', 'Cuentas', 'Total gestiones', '% gestiones / cuentas'];
 
 const contar = <T>(xs: T[], f: (x: T) => boolean) => xs.reduce((n, x) => n + (f(x) ? 1 : 0), 0);
 
@@ -54,30 +60,28 @@ export function construirSecciones(cuentas: CuentaCalculada[], p: Parametros): S
     ],
   });
 
-  // 2 ─ Cantidad de gestiones por cuenta
-  const filasG: Fila[] = [];
-  for (let k = 0; k < 4; k++) {
-    const n = contar(d, (c) => c.cantidad_gestiones === k);
-    filasG.push({
-      id: `g${k}`, concepto: k === 1 ? '1 gestión' : `${k} gestiones`, valor: n, base: 'g_total',
-      extraId: `tg${k}`, extraValor: k * n,
-    });
-  }
-  const mas4 = d.filter((c) => c.cantidad_gestiones >= 4);
-  filasG.push({
-    id: 'g4', concepto: '4 o más gestiones', valor: mas4.length, base: 'g_total',
-    extraId: 'tg4', extraValor: mas4.reduce((s, c) => s + c.cantidad_gestiones, 0),
+  // 2 ─ Cantidad de gestiones agrupadas por PD (1PD, 2PD, 3PD, 4PD…)
+  const pdDe = (c: CuentaCalculada) => (c.pd ?? '').trim() || 'Sin PD';
+  const pds = [...new Set(d.map(pdDe))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
+  const filasG: Fila[] = pds.map((pd): Fila => {
+    const delPd = d.filter((c) => pdDe(c) === pd);
+    const gestiones = delPd.reduce((s, c) => s + c.cantidad_gestiones, 0);
+    return {
+      id: `gpd:${pd}`, concepto: pd, valor: delPd.length,
+      extraId: `tgpd:${pd}`, extraValor: gestiones, pct: delPd.length ? gestiones / delPd.length : 0,
+    };
   });
   const totalGestiones = d.reduce((s, c) => s + c.cantidad_gestiones, 0);
   filasG.push({
-    id: 'g_total', concepto: 'Total', valor: total, base: 'g_total', total: true,
-    extraId: 'tg_total', extraValor: totalGestiones,
+    id: 'g_total', concepto: 'Total', valor: total, total: true,
+    extraId: 'tg_total', extraValor: totalGestiones, pct: total ? totalGestiones / total : 0,
   });
-  filasG.push({
-    id: 'g_prom', concepto: 'Promedio de gestiones por cuenta', valor: total ? totalGestiones / total : 0,
-    formato: 'decimal',
-  });
-  secciones.push({ id: 'gestiones', titulo: 'Cantidad de gestiones por cuenta', encabezados: ENCABEZADOS_GESTIONES, filas: filasG });
+  // Para la gráfica "Cuentas según cantidad de gestiones" (0, 1, 2, 3, 4 o más), fuera de la tabla.
+  const barras: Fila[] = [0, 1, 2, 3].map((k): Fila => ({
+    id: `g${k}`, concepto: k === 1 ? '1 gestión' : `${k} gestiones`, valor: contar(d, (c) => c.cantidad_gestiones === k),
+  }));
+  barras.push({ id: 'g4', concepto: '4 o más gestiones', valor: contar(d, (c) => c.cantidad_gestiones >= 4) });
+  secciones.push({ id: 'gestiones', titulo: 'Cantidad de gestiones por PD', encabezados: ENCABEZADOS_GESTIONES_PD, filas: filasG, barras });
 
   // 3 ─ Cumplimiento de pagos
   const noCumple = (c: CuentaCalculada) => c.pagos !== null && c.pagos < p.umbralPagos;
@@ -148,8 +152,6 @@ export function construirSecciones(cuentas: CuentaCalculada[], p: Parametros): S
 
   // 7 ─ Pagos parciales por PD: Pagos mayor a 0 % y menor a 100 % (1.0 = 100 %; Pagos vacío no cuenta)
   const parciales = d.filter((c) => c.pagos !== null && c.pagos > 0 && c.pagos < 1);
-  const pdDe = (c: CuentaCalculada) => (c.pd ?? '').trim() || 'Sin PD';
-  const pds = [...new Set(d.map(pdDe))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
   secciones.push({
     id: 'parciales',
     titulo: 'Cuentas con pago parcial por PD',
@@ -178,6 +180,7 @@ export function valoresPorId(secciones: Seccion[]): Record<string, number> {
 
 /** Porcentaje de una fila sobre su base (null si no lleva %). */
 export function porcentaje(fila: Fila, v: Record<string, number>): number | null {
+  if (fila.pct !== undefined) return fila.pct;
   if (!fila.base) return null;
   const base = v[fila.base];
   return base ? fila.valor / base : 0;

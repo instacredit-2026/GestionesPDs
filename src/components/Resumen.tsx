@@ -4,15 +4,12 @@ import { fmtEntero, porcentaje, valoresPorId, type Seccion } from '@/lib/resumen
 
 const fmtPorc = (x: number | null) => (x === null ? '' : `${(x * 100).toFixed(1).replace('.', ',')} %`);
 
-/** Tabla de una sección del resumen: Concepto · Cantidad · % · Base del % (· Total gestiones). */
-export function TablaSeccion({ seccion, numero, valores }: { seccion: Seccion; numero: number; valores: Record<string, number> }) {
-  const conExtra = seccion.filas.some((f) => f.extraId);
-  const conPorc = seccion.encabezados.some((e) => e.startsWith('%'));
-  const conBase = seccion.encabezados.includes(BASE);
+/** Tabla de una sección del resumen: Concepto · Cantidad y luego las columnas en el orden de los encabezados. */
+export function TablaSeccion({ seccion, valores }: { seccion: Seccion; valores: Record<string, number> }) {
   return (
     <div className="ic-card ic-resumen-card">
       <h3 className="ic-card__title">
-        {numero}. {seccion.titulo}
+        {seccion.titulo}
       </h3>
       <div className="ic-table-wrap">
         <table className="ic-table ic-table--resumen">
@@ -30,9 +27,16 @@ export function TablaSeccion({ seccion, numero, valores }: { seccion: Seccion; n
               <tr key={f.id} className={f.total ? 'ic-fila-total' : undefined}>
                 <td className={f.nivel === 1 ? 'ic-sangria' : f.nivel === 2 ? 'ic-sangria-2' : undefined}>{f.concepto}</td>
                 <td className="ic-num">{f.formato === 'decimal' ? f.valor.toFixed(2).replace('.', ',') : fmtEntero(f.valor)}</td>
-                {conPorc && <td className="ic-num">{fmtPorc(porcentaje(f, valores))}</td>}
-                {conBase && <td className="ic-text-muted">{f.base ? (NOMBRES_BASE[f.base] ?? f.base) : ''}</td>}
-                {conExtra && <td className="ic-num">{f.extraValor !== undefined ? fmtEntero(f.extraValor) : ''}</td>}
+                {/* Las demás columnas siguen el orden de los encabezados: %, Base del % o la celda extra. */}
+                {seccion.encabezados.slice(2).map((e) =>
+                  e.startsWith('%') ? (
+                    <td key={e} className="ic-num">{fmtPorc(porcentaje(f, valores))}</td>
+                  ) : e === BASE ? (
+                    <td key={e} className="ic-text-muted">{f.base ? (NOMBRES_BASE[f.base] ?? f.base) : ''}</td>
+                  ) : (
+                    <td key={e} className="ic-num">{f.extraValor !== undefined ? fmtEntero(f.extraValor) : ''}</td>
+                  ),
+                )}
               </tr>
             ))}
           </tbody>
@@ -108,7 +112,7 @@ export function KpisMob({ secciones, etiqueta }: { secciones: Seccion[]; etiquet
 export function BarrasGestiones({ secciones }: { secciones: Seccion[] }) {
   const s = secciones.find((x) => x.id === 'gestiones');
   if (!s) return null;
-  const filas = s.filas.filter((f) => /^g\d$/.test(f.id));
+  const filas = s.barras ?? s.filas.filter((f) => /^g\d$/.test(f.id));
   const max = Math.max(1, ...filas.map((f) => f.valor));
   const total = filas.reduce((a, f) => a + f.valor, 0);
   return (

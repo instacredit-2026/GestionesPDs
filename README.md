@@ -101,7 +101,7 @@ sucursal, medio de captación, categorización y fecha. Cuentas y Gestiones no t
 
 | Página | Contenido |
 |---|---|
-| Resumen | Indicadores principales y las secciones del Excel (cobertura, gestiones por cuenta, pagos, corte y correo, promesas en rango, vencidas VCD/VOC) |
+| Resumen | Indicadores principales y las secciones del Excel (cobertura, gestiones por PD, pagos, corte y correo, promesas en rango, vencidas VCD/VOC) |
 | Cuentas | Detalle por cuenta con las columnas calculadas, filtros, búsqueda y exportación a CSV |
 | Gestiones | Gestiones de la fecha elegida; al hacer clic en una Llave se ve su historial **de todos los días cargados** |
 

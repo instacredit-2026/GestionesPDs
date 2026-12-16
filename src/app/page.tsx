@@ -1,5 +1,7 @@
 'use client';
 
+import { Fragment } from 'react';
+
 import { Bienvenida } from '@/components/Bienvenida';
 import { EstadoDatos, PanelParametros, SelectorFecha, useHayDatos, useListo } from '@/components/Controles';
 import { useDatos } from '@/components/DatosProvider';
@@ -49,12 +51,27 @@ export default function PaginaResumen() {
               {d.calculo!.gestionesIgnoradas} gestiones del día no corresponden a cuentas del listado y no se cuentan.
             </p>
           )}
-          <div className="ic-resumen-grid">
-            <BarrasGestiones secciones={secciones} />
-            {secciones.map((s, i) => (
-              <TablaSeccion key={s.id} seccion={s} numero={i + 1} valores={valores} />
-            ))}
-          </div>
+          {esMob ? (
+            <div className="ic-resumen-grid">
+              <BarrasGestiones secciones={secciones} />
+              {secciones.map((s) => (
+                <TablaSeccion key={s.id} seccion={s} valores={valores} />
+              ))}
+            </div>
+          ) : (
+            // PD: "Cantidad de gestiones por PD" va primero (lugar de la gráfica) y la gráfica toma su lugar.
+            <div className="ic-resumen-grid">
+              {[
+                ...secciones.filter((s) => s.id === 'gestiones'),
+                ...secciones.filter((s) => s.id !== 'gestiones'),
+              ].map((s, i) => (
+                <Fragment key={s.id}>
+                  <TablaSeccion seccion={s} valores={valores} />
+                  {i === 1 && <BarrasGestiones secciones={secciones} />}
+                </Fragment>
+              ))}
+            </div>
+          )}
         </>
       )}
     </section>
