@@ -68,7 +68,7 @@ export function Kpis({ secciones }: { secciones: Seccion[] }) {
     { tono: 'naranja', titulo: 'Vencidas sin Visitas', valor: fmtEntero(v.venc_sin), detalle: `de ${fmtEntero(v.venc)} promesas vencidas` },
   ];
   return (
-    <div className="ic-kpis">
+    <div className="ic-kpis ic-kpis--ancho">
       {tarjetas.map((t) => (
         <div key={t.titulo} className={`ic-kpi ic-kpi--${t.tono}`}>
           <span className="ic-kpi__titulo">{t.titulo}</span>
@@ -92,7 +92,7 @@ export function KpisMob({ secciones, etiqueta }: { secciones: Seccion[]; etiquet
     { tono: 'naranja', titulo: 'Con promesa', valor: fmtEntero(v.prom_con), detalle: `${fmtEntero(v.prom_sin)} sin promesa` },
   ];
   return (
-    <div className="ic-kpis">
+    <div className="ic-kpis ic-kpis--ancho">
       {tarjetas.map((t) => (
         <div key={t.titulo} className={`ic-kpi ic-kpi--${t.tono}`}>
           <span className="ic-kpi__titulo">{t.titulo}</span>
