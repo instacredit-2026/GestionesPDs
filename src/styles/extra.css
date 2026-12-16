@@ -111,62 +111,50 @@
 .ic-toolbar { flex-wrap: wrap; align-items: center; gap: var(--ic-space-4); margin-bottom: var(--ic-space-4); }
 .ic-chips { display: flex; flex-wrap: wrap; gap: var(--ic-space-2); }
 
-/* Barra de navegación de carteras (PD · MOB · Llamada de bienvenida): control segmentado.
-   Cada cartera tiene su color (--c) en la franja inferior y el icono; activa: fondo de su color (--c-activa)
-   con el texto que contrasta (--c-texto). Entre opciones, una línea divisoria. */
+/* Barra de navegación de carteras (PD · MOB · Llamada de bienvenida): una tarjeta separada por cartera, sin
+   contenedor. Cada una se tiñe con su color (--c); la activa se llena con su color (--c-activa) y el texto que
+   contrasta (--c-texto). */
 .ic-carteras {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: var(--ic-space-2);
-  padding: var(--ic-space-2);
-  background: var(--ic-surface);
-  border: 1px solid var(--ic-border);
-  border-radius: var(--ic-radius-lg);
-  box-shadow: var(--ic-shadow-sm);
+  gap: var(--ic-space-4);
 }
 .ic-carteras__item--pd         { --c: var(--ic-verde);   --c-activa: var(--ic-primary-active); --c-texto: #fff; }
 .ic-carteras__item--mob        { --c: var(--ic-cielo);   --c-activa: var(--ic-navy);           --c-texto: #fff; }
 .ic-carteras__item--bienvenida { --c: var(--ic-naranja); --c-activa: var(--ic-naranja);        --c-texto: var(--ic-navy); }
 .ic-carteras__item {
-  position: relative;
   display: flex;
   align-items: center;
   gap: var(--ic-space-3);
-  min-height: 64px;
-  padding: var(--ic-space-2) var(--ic-space-4);
-  border: 0;
-  border-radius: var(--ic-radius);
-  background: transparent;
-  box-shadow: inset 0 -4px 0 var(--c); /* franja de color de la cartera */
+  min-height: 68px;
+  padding: var(--ic-space-3) var(--ic-space-4);
+  border: 2px solid color-mix(in srgb, var(--c) 45%, var(--ic-surface));
+  border-left-width: 6px;
+  border-left-color: var(--c);
+  border-radius: var(--ic-radius-lg);
+  background: color-mix(in srgb, var(--c) 10%, var(--ic-surface));
+  box-shadow: var(--ic-shadow-sm);
   color: var(--ic-text);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background-color .15s ease, color .15s ease, box-shadow .15s ease;
+  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .15s ease;
 }
-/* línea divisoria entre opciones (se oculta junto a la activa) */
-.ic-carteras__item + .ic-carteras__item::before {
-  content: "";
-  position: absolute;
-  left: calc(var(--ic-space-1) * -1 - 1px);
-  top: 14px;
-  bottom: 14px;
-  width: 2px;
-  background: var(--ic-border);
+.ic-carteras__item:hover {
+  background: color-mix(in srgb, var(--c) 18%, var(--ic-surface));
+  border-color: var(--c);
+  transform: translateY(-1px);
 }
-.ic-carteras__item--activa::before,
-.ic-carteras__item--activa + .ic-carteras__item::before { opacity: 0; }
-.ic-carteras__item:hover { background: color-mix(in srgb, var(--c) 10%, var(--ic-surface)); }
-.ic-carteras__item:focus-visible { outline: 3px solid var(--ic-cielo); outline-offset: 2px; }
+.ic-carteras__item:focus-visible { outline: 3px solid var(--ic-navy); outline-offset: 3px; }
 .ic-carteras__icono {
   flex: none;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: var(--ic-radius-lg);
-  background: color-mix(in srgb, var(--c) 16%, var(--ic-surface));
-  color: color-mix(in srgb, var(--c) 75%, var(--ic-navy));
+  background: var(--c);
+  color: #fff;
   transition: background-color .15s ease, color .15s ease;
 }
 .ic-carteras__icono svg { width: 22px; height: 22px; }
@@ -182,7 +170,9 @@
 .ic-carteras__item--activa,
 .ic-carteras__item--activa:hover {
   background: var(--c-activa);
-  box-shadow: inset 0 -4px 0 var(--c), 0 4px 14px rgba(6, 37, 91, .25);
+  border-color: var(--c-activa);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--c-activa) 40%, transparent);
+  transform: none;
 }
 .ic-carteras__item--activa .ic-carteras__icono { background: #fff; color: var(--c-activa); }
 .ic-carteras__item--bienvenida.ic-carteras__item--activa .ic-carteras__icono { color: var(--ic-naranja); }
@@ -377,6 +367,8 @@
   .ic-carteras__texto { align-items: center; }
   .ic-carteras__nombre { font-size: var(--ic-fs-xs); }
   .ic-carteras__detalle { display: none; }
+  .ic-carteras { gap: var(--ic-space-2); }
+  .ic-carteras__item { border-left-width: 2px; border-top-width: 5px; border-top-color: var(--c); }
   .ic-carteras__icono { width: 32px; height: 32px; }
   .ic-kpi__valor { font-size: 2.1rem; }
   .ic-barras__fila { grid-template-columns: 100px 1fr 70px; }
