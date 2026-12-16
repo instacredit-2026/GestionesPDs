@@ -127,9 +127,6 @@ function Marco({ children }: { children: ReactNode }) {
                 </Link>
               </li>
             ))}
-          </ul>
-          <p className="ic-nav__titulo ic-nav__titulo--grupo">Colocación · cuentas formalizadas</p>
-          <ul className="ic-nav">
             <li>
               <Link
                 href="/"
