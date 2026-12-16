@@ -8,7 +8,7 @@
  * Cada vez que se ejecuta BORRA todo lo MOB de Supabase y carga lo que hay en INPUT (no toca los datos de PD).
  * Por cada etiqueta (MOB2, MOB3, …) toma el listado y el archivo de gestiones de fecha más reciente en el nombre.
  * Del archivo de gestiones solo se suben las de créditos del listado MOB de la misma etiqueta
- * (Llave del listado = columna "credito"; en gestiones, Credito sin "_").
+ * (Llave del listado = columna "llave", antes "credito"; en gestiones, Credito sin "_").
  * Primero lee y filtra todo; solo si no hay errores borra lo anterior y sube lo nuevo.
  *
  *   npm run cargar:mob                 borra lo MOB y carga lo de INPUT

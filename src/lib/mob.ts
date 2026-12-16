@@ -1,17 +1,21 @@
 /**
  * Listado de cuentas MOB de una cosecha ("MOB2 Listados de cuentas AAAA-MM-DD.xlsx").
- * Tiene columnas distintas al listado de PD; su Llave es la columna "credito" (AVP17521), la misma que la
- * Llave de las gestiones (Credito AVP_17521 sin el "_").
+ * Tiene columnas distintas al listado de PD; su Llave es la columna "llave" (AVP17521), la misma que la
+ * Llave de las gestiones (Credito AVP_17521 sin el "_"). Los listados anteriores traían esa columna como "credito":
+ * se aceptan ambos nombres (sin importar mayúsculas).
  */
 
 import { valorAFecha, valorAFechaHora } from './fechas';
 import { ErrorEntrada, FECHA_PROMESA_RELLENO, normalizarLlave, validarColumnas, type Advertencias } from './lectura';
 
 export const COLUMNAS_MOB = [
-  'cosecha', 'nit', 'num_solicitud', 'credito', 'primera_cuota', 'monto_pagare', 'MOB', 'dia', 'f_reporte', 'pais',
+  'cosecha', 'nit', 'num_solicitud', 'primera_cuota', 'monto_pagare', 'MOB', 'dia', 'f_reporte', 'pais',
   'monto_colocado', 'cliente', 'cedula', 'tipo_credito', 'suc_origen', 'score', 'fecha_aprobado',
   'fecha_formalizado', 'categorizacion', 'MODALIDAD', 'Fecha Promesa', 'Pagos', 'CUOTA', 'Pago', 'DIFF',
 ] as const;
+
+/** Nombres aceptados para la columna de la Llave, en orden de preferencia. */
+const COLUMNAS_LLAVE = ['llave', 'credito'] as const;
 
 /** Un archivo MOB cargado (tabla mob_cargas). */
 export interface CargaMob {
@@ -73,19 +77,26 @@ export function parsearCuentasMob(tabla: unknown[][], archivo: string): { filas:
   if (!tabla.length) throw new ErrorEntrada(`El archivo ${archivo} está vacío.`);
   const encabezado = tabla[0].map((c) => String(c ?? '').trim());
   validarColumnas(encabezado, COLUMNAS_MOB, 'Listado MOB', archivo);
+  const posLlave = COLUMNAS_LLAVE.map((n) => encabezado.findIndex((c) => c.toLowerCase() === n)).find((i) => i >= 0);
+  if (posLlave === undefined) {
+    throw new ErrorEntrada(
+      `Listado MOB (${archivo}) no tiene la columna "llave".\nColumnas encontradas: ${JSON.stringify(encabezado)}`,
+    );
+  }
   const pos = Object.fromEntries(COLUMNAS_MOB.map((c) => [c, encabezado.indexOf(c)])) as Record<(typeof COLUMNAS_MOB)[number], number>;
 
   const datos = tabla.slice(1).filter((fila) => fila.some((x) => x !== null && x !== undefined && x !== ''));
   const filas: CuentaMob[] = datos.map((fila, i) => {
     const v = (c: (typeof COLUMNAS_MOB)[number]) => fila[pos[c]] ?? null;
     const promesa = valorAFecha(v('Fecha Promesa'));
+    const llave = texto(fila[posLlave]);
     return {
       fila: i,
-      llave: normalizarLlave(texto(v('credito'))?.replaceAll('_', '') ?? null),
+      llave: normalizarLlave(llave?.replaceAll('_', '') ?? null),
       cosecha: valorAFecha(v('cosecha')),
       nit: texto(v('nit')),
       num_solicitud: texto(v('num_solicitud')),
-      credito: texto(v('credito')),
+      credito: llave, // valor tal como viene en el archivo
       primera_cuota: valorAFecha(v('primera_cuota')),
       monto_pagare: numero(v('monto_pagare')),
       mob: numero(v('MOB')),
@@ -112,10 +123,10 @@ export function parsearCuentasMob(tabla: unknown[][], archivo: string): { filas:
 
   const advertencias: string[] = [];
   const sinLlave = filas.filter((c) => c.llave === '').length;
-  if (sinLlave) advertencias.push(`${sinLlave} fila(s) sin credito.`);
+  if (sinLlave) advertencias.push(`${sinLlave} fila(s) sin llave.`);
   const vistas = new Map<string, number>();
   for (const c of filas) if (c.llave) vistas.set(c.llave, (vistas.get(c.llave) ?? 0) + 1);
   const duplicadas = [...vistas].filter(([, n]) => n > 1).map(([k]) => k);
-  if (duplicadas.length) advertencias.push(`${duplicadas.length} credito(s) duplicado(s): ${duplicadas.slice(0, 20).join(', ')}`);
+  if (duplicadas.length) advertencias.push(`${duplicadas.length} llave(s) duplicada(s): ${duplicadas.slice(0, 20).join(', ')}`);
   return { filas, advertencias };
 }
