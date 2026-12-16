@@ -527,3 +527,10 @@
   .ic-appear { animation: none; }
   .ic-spinner { animation-duration: 1.6s; }
 }
+
+/* Menú lateral: grupo "Colocación" con la Llamada de bienvenida, en naranja como su tarjeta de cartera */
+.ic-nav__titulo--grupo { margin-top: var(--ic-space-6); }
+.ic-nav__item--bienvenida svg { color: var(--ic-naranja); }
+.ic-nav__item--bienvenida.ic-nav__item--active,
+.ic-nav__item--bienvenida.ic-nav__item--active:hover { background: var(--ic-naranja); color: var(--ic-navy); box-shadow: 0 4px 12px rgba(245, 130, 31, .35); }
+.ic-nav__item--bienvenida.ic-nav__item--active svg { color: var(--ic-navy); }

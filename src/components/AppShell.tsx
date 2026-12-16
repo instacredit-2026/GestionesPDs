@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { DatosProvider } from './DatosProvider';
+import { DatosProvider, useDatos } from './DatosProvider';
 import { asset } from '@/lib/ruta';
 import { useSesion } from '@/lib/sesion';
 
@@ -21,8 +21,26 @@ const MENU = [
   },
 ];
 
+/** Llamada de bienvenida: va al Resumen con esa cartera (el detalle de cuentas y llamadas no se sube al sitio). */
+const BIENVENIDA = {
+  texto: 'Llamada de bienvenida',
+  icono:
+    'M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z',
+};
+
 export function AppShell({ children }: { children: ReactNode }) {
+  // El proveedor envuelve todo el layout para que el menú lateral también pueda cambiar la cartera.
+  return (
+    <DatosProvider>
+      <Marco>{children}</Marco>
+    </DatosProvider>
+  );
+}
+
+function Marco({ children }: { children: ReactNode }) {
   const ruta = usePathname();
+  const { cartera, elegirCartera } = useDatos();
+  const enBienvenida = cartera === 'bienvenida';
   const [colapsado, setColapsado] = useState(false);
   const [abierto, setAbierto] = useState(false);
   const { usuario, salir } = useSesion();
@@ -35,7 +53,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       setSaliendo(false);
     }
   }
-  const activo = (href: string) => (href === '/' ? ruta === '/' : ruta.startsWith(href.replace(/\/$/, '')));
+  // Resumen, Cuentas y Gestiones son de cobros: con la cartera de bienvenida se marca solo su propia opción.
+  const activo = (href: string) =>
+    !enBienvenida && (href === '/' ? ruta === '/' : ruta.startsWith(href.replace(/\/$/, '')));
+  const bienvenidaActiva = enBienvenida && ruta === '/';
 
   function alternarMenu() {
     if (window.matchMedia('(max-width: 991.98px)').matches) setAbierto((a) => !a);
@@ -94,7 +115,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                   href={m.href}
                   className={`ic-nav__item${activo(m.href) ? ' ic-nav__item--active' : ''}`}
                   aria-current={activo(m.href) ? 'page' : undefined}
-                  onClick={() => setAbierto(false)}
+                  onClick={() => {
+                    setAbierto(false);
+                    if (enBienvenida) elegirCartera('pd'); // volver a cobros
+                  }}
                 >
                   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <path d={m.icono} />
@@ -103,6 +127,25 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Link>
               </li>
             ))}
+          </ul>
+          <p className="ic-nav__titulo ic-nav__titulo--grupo">Colocación · cuentas formalizadas</p>
+          <ul className="ic-nav">
+            <li>
+              <Link
+                href="/"
+                className={`ic-nav__item ic-nav__item--bienvenida${bienvenidaActiva ? ' ic-nav__item--active' : ''}`}
+                aria-current={bienvenidaActiva ? 'page' : undefined}
+                onClick={() => {
+                  setAbierto(false);
+                  elegirCartera('bienvenida');
+                }}
+              >
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d={BIENVENIDA.icono} />
+                </svg>
+                {BIENVENIDA.texto}
+              </Link>
+            </li>
           </ul>
         </nav>
         <div className="ic-sidebar__mascota" aria-hidden="true">
@@ -115,7 +158,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <main className="ic-main">
         <div className="ic-container">
-          <DatosProvider>{children}</DatosProvider>
+          {children}
         </div>
         <footer className="ic-footer">
           <span>Coreografía · cuentas en PD y gestiones de cobro</span>
