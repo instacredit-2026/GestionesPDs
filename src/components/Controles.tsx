@@ -4,29 +4,58 @@ import { fechaPromesaFin } from '@/lib/calculos';
 import { formatoFecha } from '@/lib/fechas';
 import { useDatos } from './DatosProvider';
 
-/** Cartera que muestran las pestañas: PD, MOB de una cosecha o llamada de bienvenida. */
+/** Carteras de la barra de navegación: icono (Material), nombre y descripción corta. */
+const CARTERAS = [
+  {
+    id: 'pd',
+    texto: 'Cuentas en PD',
+    detalle: 'Cobro de cuentas en mora',
+    icono: 'M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z',
+  },
+  {
+    id: 'mob',
+    texto: 'MOB de cosecha',
+    detalle: 'Seguimiento por cosecha',
+    icono: 'M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z',
+  },
+  {
+    id: 'bienvenida',
+    texto: 'Llamada de bienvenida',
+    detalle: 'Formalizadas del mes',
+    icono:
+      'M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z',
+  },
+] as const;
+
+/** Barra de navegación de carteras: PD, MOB de una cosecha o llamada de bienvenida (cambia las tres pestañas). */
 export function SelectorCartera() {
   const d = useDatos();
   if (!d.configurado) return null;
-  const opciones = [
-    { id: 'pd', texto: 'Cuentas en PD' },
-    { id: 'mob', texto: 'MOB de cosecha' },
-    { id: 'bienvenida', texto: 'Llamada de bienvenida' },
-  ] as const;
   return (
-    <div className="ic-chips ic-mb-4" role="group" aria-label="Cartera">
-      {opciones.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          className={`ic-btn ic-btn--sm ${d.cartera === o.id ? 'ic-btn--primary' : 'ic-btn--secondary'}`}
-          aria-pressed={d.cartera === o.id}
-          onClick={() => d.elegirCartera(o.id)}
-        >
-          {o.texto}
-        </button>
-      ))}
-    </div>
+    <nav className="ic-carteras ic-mb-4" aria-label="Cartera">
+      {CARTERAS.map((o) => {
+        const activa = d.cartera === o.id;
+        return (
+          <button
+            key={o.id}
+            type="button"
+            className={`ic-carteras__item${activa ? ' ic-carteras__item--activa' : ''}`}
+            aria-pressed={activa}
+            onClick={() => d.elegirCartera(o.id)}
+          >
+            <span className="ic-carteras__icono" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d={o.icono} />
+              </svg>
+            </span>
+            <span className="ic-carteras__texto">
+              <span className="ic-carteras__nombre">{o.texto}</span>
+              <span className="ic-carteras__detalle">{o.detalle}</span>
+            </span>
+          </button>
+        );
+      })}
+    </nav>
   );
 }
 
