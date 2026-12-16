@@ -2,6 +2,7 @@
 
 import { fechaPromesaFin } from '@/lib/calculos';
 import { formatoFecha } from '@/lib/fechas';
+import { fmtEntero } from '@/lib/resumen';
 import { useDatos } from './DatosProvider';
 
 /** Carteras de la barra de navegación: icono (Material), nombre y descripción corta. */
@@ -72,11 +73,11 @@ export function SelectorFecha() {
       <SelectorCartera />
       {d.dias.length > 0 && (
         <div className="ic-form-grid">
-          <div className="ic-field ic-field--full">
+          <div className="ic-field ic-field--full ic-field--fecha">
             <select id="dia-gestion" className="ic-select" value={d.dia ?? ''} onChange={(e) => d.elegirDia(e.target.value)}>
               {d.dias.map((x) => (
                 <option key={x.dia} value={x.dia}>
-                  {formatoFecha(x.dia)} · {x.gestiones} gestiones · {x.listado ? `${x.listado.filas} cuentas` : 'sin listado'}
+                  {formatoFecha(x.dia)}
                 </option>
               ))}
             </select>
@@ -84,7 +85,8 @@ export function SelectorFecha() {
               Fecha de gestión
             </label>
             <span className="ic-field__hint">
-              {d.listado ? `Listado de cuentas: ${d.listado.archivo}` : 'Sin listado de cuentas para este día'}
+              {fmtEntero(d.dias.find((x) => x.dia === d.dia)?.gestiones ?? 0)} gestiones ·{' '}
+              {d.listado ? `${fmtEntero(d.listado.filas)} cuentas · ${d.listado.archivo}` : 'sin listado de cuentas para este día'}
             </span>
           </div>
         </div>

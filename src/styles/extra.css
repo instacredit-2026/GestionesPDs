@@ -12,6 +12,18 @@
   margin-bottom: var(--ic-space-4);
 }
 
+/* Fecha de gestión (PD): campo más ancho y alto, con la fecha en grande */
+.ic-field--fecha { grid-column: 1 / -1; max-width: 520px; }
+.ic-field--fecha .ic-select {
+  height: 66px;
+  padding-top: 26px;
+  font-family: var(--ic-font-display);
+  font-size: var(--ic-fs-lg);
+  font-weight: 700;
+  color: var(--ic-text-strong);
+}
+.ic-field--fecha .ic-select + .ic-field__label { top: 16px; }
+
 .ic-num,
 .ic-table th.ic-num,
 .ic-table td.ic-num { text-align: right; font-variant-numeric: tabular-nums; }
