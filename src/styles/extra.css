@@ -73,8 +73,9 @@
 .ic-kpi--lima     { background: var(--ic-lima); color: var(--ic-navy); }
 .ic-kpi__titulo {
   font-family: var(--ic-font-display);
-  font-size: var(--ic-fs-sm);
-  font-weight: 600;
+  font-size: var(--ic-fs-lg);
+  font-weight: 700;
+  line-height: 1.2;
   letter-spacing: .02em;
   opacity: .92;
 }
