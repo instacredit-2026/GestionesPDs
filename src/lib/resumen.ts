@@ -130,7 +130,7 @@ export function construirSecciones(cuentas: CuentaCalculada[], p: Parametros): S
   const nVencCod = contar(d, (c) => c.vencida_con_vcd_voc === true);
   secciones.push({
     id: 'vencidas',
-    titulo: 'Promesas vencidas y código de acción VCD / VOC',
+    titulo: 'Promesas vencidas con visitas realizadas',
     encabezados: ENCABEZADOS,
     filas: [
       { id: 'venc', concepto: 'Cuentas con promesa vencida', valor: nVenc, base: 'total' },
