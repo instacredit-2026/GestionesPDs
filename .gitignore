@@ -12,3 +12,6 @@ INPUT/**/*.xlsx
 INPUT/**/*.csv
 INPUT/**/*.xls
 INPUT/**/*.xlsb
+
+# Lanzadores locales (doble clic) de las cargas
+*.cmd
