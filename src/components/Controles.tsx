@@ -39,7 +39,7 @@ export function SelectorCartera() {
           <button
             key={o.id}
             type="button"
-            className={`ic-carteras__item${activa ? ' ic-carteras__item--activa' : ''}`}
+            className={`ic-carteras__item ic-carteras__item--${o.id}${activa ? ' ic-carteras__item--activa' : ''}`}
             aria-pressed={activa}
             onClick={() => d.elegirCartera(o.id)}
           >
