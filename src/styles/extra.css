@@ -36,6 +36,10 @@
   gap: var(--ic-space-4);
   margin-bottom: var(--ic-space-6);
 }
+/* 6 tarjetas (llamada de bienvenida): 2 filas de 3 en pantallas anchas */
+@media (min-width: 992px) {
+  .ic-kpis--3 { grid-template-columns: repeat(3, 1fr); }
+}
 .ic-kpi {
   position: relative;
   overflow: hidden;

@@ -18,7 +18,15 @@ export function Bienvenida({ r }: { r: ResumenBienvenida }) {
       tono: 'verde',
       titulo: 'Cuentas formalizadas',
       valor: fmtEntero(t.cuentas),
-      detalle: `${dinero(t.monto)} colocados`,
+      detalle: r.formalizacion
+        ? `del ${formatoFecha(r.formalizacion.desde)} al ${formatoFecha(r.formalizacion.hasta)}`
+        : 'en la bitácora',
+    },
+    {
+      tono: 'lima',
+      titulo: 'Monto colocado',
+      valor: dinero(t.monto),
+      detalle: `${dinero(t.montoGestionado)} de cuentas con llamada (${pct(t.montoGestionado, t.monto)})`,
     },
     {
       tono: 'navy',
@@ -48,7 +56,7 @@ export function Bienvenida({ r }: { r: ResumenBienvenida }) {
 
   return (
     <>
-      <div className="ic-kpis">
+      <div className="ic-kpis ic-kpis--3">
         {tarjetas.map((k) => (
           <div key={k.titulo} className={`ic-kpi ic-kpi--${k.tono}`}>
             <span className="ic-kpi__titulo">{k.titulo}</span>
