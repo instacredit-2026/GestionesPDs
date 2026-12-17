@@ -8,6 +8,7 @@ import { CuentasMob } from '@/components/CuentasMob';
 import { useDatos } from '@/components/DatosProvider';
 import { Hero } from '@/components/Hero';
 import type { CuentaCalculada } from '@/lib/calculos';
+import { descargarCsv } from '@/lib/csv';
 import { formatoFecha } from '@/lib/fechas';
 
 type Filtro = 'todas' | 'sin_gestion' | 'con_gestion' | 'no_cumple' | 'corte_sin_correo' | 'promesa_rango' | 'vencida_sin_codigo';
@@ -39,22 +40,6 @@ const COLUMNAS_CSV: [string, (c: CuentaCalculada) => unknown][] = [
   ['Corte_Menor_Igual', (c) => c.corte_menor_igual], ['Promesa_Fecha', (c) => formatoFecha(c.promesa_fecha)],
   ['Promesa_En_Rango', (c) => c.promesa_en_rango], ['Vencida_Con_VCD_VOC', (c) => c.vencida_con_vcd_voc],
 ];
-
-function celdaCsv(v: unknown): string {
-  if (v === null || v === undefined) return '';
-  const t = typeof v === 'boolean' ? (v ? 'VERDADERO' : 'FALSO') : typeof v === 'number' ? String(v).replace('.', ',') : String(v);
-  return /[;"\n\r]/.test(t) ? `"${t.replaceAll('"', '""')}"` : t;
-}
-
-function descargarCsv(filas: CuentaCalculada[], nombre: string) {
-  const lineas = [COLUMNAS_CSV.map(([c]) => c).join(';'), ...filas.map((c) => COLUMNAS_CSV.map(([, f]) => celdaCsv(f(c))).join(';'))];
-  const blob = new Blob(['﻿' + lineas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = nombre;
-  a.click();
-  URL.revokeObjectURL(a.href);
-}
 
 const Si = ({ v }: { v: boolean | null }) =>
   v === null ? <span className="ic-text-muted">–</span> : v ? <span className="ic-badge ic-badge--success">Sí</span> : <span className="ic-badge ic-badge--danger">No</span>;
@@ -117,7 +102,7 @@ function CuentasPd() {
             type="button"
             className="ic-btn ic-btn--primary"
             disabled={!filas.length}
-            onClick={() => descargarCsv(filas, `Cuentas ${d.dia}.csv`)}
+            onClick={() => descargarCsv(COLUMNAS_CSV, filas, `Cuentas ${d.dia}.csv`)}
           >
             Exportar CSV
           </button>

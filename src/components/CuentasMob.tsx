@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { EstadoDatos, PanelParametros, SelectorFecha, useHayDatos, useListo } from '@/components/Controles';
 import { useDatos } from '@/components/DatosProvider';
 import { Hero } from '@/components/Hero';
+import { descargarCsv } from '@/lib/csv';
 import { formatoFecha } from '@/lib/fechas';
 import type { CuentaMobCalculada } from '@/lib/mob-calculos';
 
@@ -36,22 +37,6 @@ const COLUMNAS_CSV: [string, (c: CuentaMobCalculada) => unknown][] = [
   ['Estado_Pago', (c) => c.estado_pago], ['Tiene_Promesa', (c) => c.tiene_promesa],
   ['Promesa_Fecha', (c) => formatoFecha(c.promesa_fecha)],
 ];
-
-function celdaCsv(v: unknown): string {
-  if (v === null || v === undefined) return '';
-  const t = typeof v === 'boolean' ? (v ? 'VERDADERO' : 'FALSO') : typeof v === 'number' ? String(v).replace('.', ',') : String(v);
-  return /[;"\n\r]/.test(t) ? `"${t.replaceAll('"', '""')}"` : t;
-}
-
-function descargarCsv(filas: CuentaMobCalculada[], nombre: string) {
-  const lineas = [COLUMNAS_CSV.map(([c]) => c).join(';'), ...filas.map((c) => COLUMNAS_CSV.map(([, f]) => celdaCsv(f(c))).join(';'))];
-  const blob = new Blob(['﻿' + lineas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = nombre;
-  a.click();
-  URL.revokeObjectURL(a.href);
-}
 
 const TONO_PAGO = { Cumple: 'ic-badge--success', 'Pago parcial': 'ic-badge--warning', 'Sin pago': 'ic-badge--danger' } as const;
 
@@ -87,7 +72,7 @@ export function CuentasMob() {
             type="button"
             className="ic-btn ic-btn--primary"
             disabled={!filas.length}
-            onClick={() => descargarCsv(filas, `Cuentas ${mob.etiqueta ?? 'MOB'}.csv`)}
+            onClick={() => descargarCsv(COLUMNAS_CSV, filas,`Cuentas ${mob.etiqueta ?? 'MOB'}.csv`)}
           >
             Exportar CSV
           </button>
