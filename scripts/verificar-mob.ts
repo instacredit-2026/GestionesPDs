@@ -22,7 +22,7 @@ const opcion = (n: string) => {
 };
 const umbral = Number(opcion('umbral-pagos') ?? 1);
 
-const { archivos } = listarArchivos(true);
+const { archivos } = listarArchivos('mob');
 const aListado = archivos.filter((a) => a.tipo === 'cuentas').at(-1);
 const aGestiones = archivos.filter((a) => a.tipo === 'gestiones').at(-1);
 if (!aListado || !aGestiones) throw new Error('Faltan el listado MOB o el archivo de gestiones MOB en INPUT.');

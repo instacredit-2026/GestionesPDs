@@ -30,7 +30,7 @@ export function TablaSeccion({ seccion, valores }: { seccion: Seccion; valores: 
                 {/* Las demás columnas siguen el orden de los encabezados: %, Base del % o la celda extra. */}
                 {seccion.encabezados.slice(2).map((e) =>
                   e.startsWith('%') ? (
-                    <td key={e} className="ic-num">{fmtPorc(porcentaje(f, valores))}</td>
+                    <CeldaPorc key={e} pct={porcentaje(f, valores)} tope={f.pctTope} />
                   ) : e === BASE ? (
                     <td key={e} className="ic-text-muted">{f.base ? (NOMBRES_BASE[f.base] ?? f.base) : ''}</td>
                   ) : (
@@ -47,6 +47,12 @@ export function TablaSeccion({ seccion, valores }: { seccion: Seccion; valores: 
 }
 
 const BASE = 'Base del %';
+
+/** Celda de %; con tope, más de 100 % se muestra como 100 % en verde. */
+function CeldaPorc({ pct, tope }: { pct: number | null; tope?: boolean }) {
+  const pasa = tope && pct !== null && pct > 1;
+  return <td className={`ic-num${pasa ? ' ic-pct-ok' : ''}`}>{fmtPorc(pasa ? 1 : pct)}</td>;
+}
 
 /** Nombre corto de la fila que sirve de base del %. */
 const NOMBRES_BASE: Record<string, string> = {

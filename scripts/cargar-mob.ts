@@ -1,13 +1,13 @@
 /**
  * Carga los MOB de una cosecha en Supabase (tablas mob_cargas, mob_cuentas, mob_gestiones).
  *
- * Archivos en las mismas carpetas de INPUT, con el nombre empezando por "MOB<n>":
- *   INPUT/Listado de cuentas en PD/MOB2 Listados de cuentas 2026-10-31.xlsx
- *   INPUT/GestionesMacroConsolidado/MOB2 GestionMacroConsolidado_10122026123021.txt
+ * Archivos de INPUT, con el nombre empezando por "MOB" (si trae número, "MOB2 …", se ignora el número):
+ *   INPUT/Listado de cuentas en PD/Listado de cuentas MOB/MOB Listados de cuentas 2026-10-31.xlsx
+ *   INPUT/GestionesMacroConsolidado/Gestiones MOB/MOB GestionMacroConsolidado_10122026123021.txt
  *
  * Cada vez que se ejecuta BORRA todo lo MOB de Supabase y carga lo que hay en INPUT (no toca los datos de PD).
- * Por cada etiqueta (MOB2, MOB3, …) toma el listado y el archivo de gestiones de fecha más reciente en el nombre.
- * Del archivo de gestiones solo se suben las de créditos del listado MOB de la misma etiqueta
+ * Toma el listado y el archivo de gestiones de fecha más reciente en el nombre.
+ * Del archivo de gestiones solo se suben las de créditos del listado MOB
  * (Llave del listado = columna "llave", antes "credito"; en gestiones, Credito sin "_").
  * Primero lee y filtra todo; solo si no hay errores borra lo anterior y sube lo nuevo.
  *
@@ -48,12 +48,12 @@ function conectar(): SupabaseClient {
   return createClient(url, clave, { auth: { persistSession: false } });
 }
 
-/** Lee y filtra los archivos de cada etiqueta MOB. No toca Supabase. */
+/** Lee y filtra los archivos MOB. No toca Supabase. */
 function preparar(): Paquete[] {
-  const { archivos, ignorados } = listarArchivos(true);
+  const { archivos, ignorados } = listarArchivos('mob');
   if (ignorados.length) console.warn(`  Se ignoran archivos MOB sin fecha en el nombre: ${ignorados.join(', ')}`);
   const etiquetas = [...new Set(archivos.map((a) => a.mob!))].sort();
-  if (!etiquetas.length) throw new ErrorEntrada('No hay archivos MOB en INPUT (el nombre debe empezar con "MOB2 ", "MOB3 ", …).');
+  if (!etiquetas.length) throw new ErrorEntrada('No hay archivos MOB en INPUT (el nombre debe empezar con "MOB ").');
 
   const paquetes: Paquete[] = [];
   for (const mob of etiquetas) {

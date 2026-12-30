@@ -21,6 +21,8 @@ export interface Fila {
   extraValor?: number;
   /** % ya calculado (en lugar de valor / base), p. ej. gestiones / cuentas de cada PD. */
   pct?: number;
+  /** El % se muestra como máximo 100 % (en verde cuando lo pasa). */
+  pctTope?: boolean;
   total?: boolean;
 }
 
@@ -68,13 +70,13 @@ export function construirSecciones(cuentas: CuentaCalculada[], p: Parametros): S
     const gestiones = delPd.reduce((s, c) => s + c.cantidad_gestiones, 0);
     return {
       id: `gpd:${pd}`, concepto: pd, valor: delPd.length,
-      extraId: `tgpd:${pd}`, extraValor: gestiones, pct: delPd.length ? gestiones / delPd.length : 0,
+      extraId: `tgpd:${pd}`, extraValor: gestiones, pct: delPd.length ? gestiones / delPd.length : 0, pctTope: true,
     };
   });
   const totalGestiones = d.reduce((s, c) => s + c.cantidad_gestiones, 0);
   filasG.push({
     id: 'g_total', concepto: 'Total', valor: total, total: true,
-    extraId: 'tg_total', extraValor: totalGestiones, pct: total ? totalGestiones / total : 0,
+    extraId: 'tg_total', extraValor: totalGestiones, pct: total ? totalGestiones / total : 0, pctTope: true,
   });
   // Para la gráfica "Cuentas según cantidad de gestiones" (0, 1, 2, 3, 4 o más), fuera de la tabla.
   const barras: Fila[] = [0, 1, 2, 3].map((k): Fila => ({

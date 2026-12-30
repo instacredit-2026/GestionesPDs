@@ -1,17 +1,24 @@
 /**
  * Sube a Supabase los archivos de la carpeta INPUT (listados de cuentas y archivos de gestiones).
  *
+ * Los listados están en "INPUT/Listado de cuentas en PD" y las gestiones en "INPUT/GestionesMacroConsolidado":
+ *   carga con limpieza  →  subcarpetas "Listado de cuentas PD cierre anterior" y "Gestiones PD cierre anterior"
+ *   carga incremental   →  subcarpetas "Listado de cuentas PD Actual" y "Gestiones PD Actual"
+ * Las subcarpetas "MOB" no se leen aquí.
+ *
  * Los datos se ACUMULAN por día: la fecha de cada archivo se toma de su nombre
  * ("Listado de cuentas en PD 2026-12-11.xlsx", "GestionMacroConsolidado_11122026110401.txt").
  * Cada tipo (listado de cuentas y gestiones) se elige por separado:
  *
  *   npm run cargar -- --limpiar        CARGA CON LIMPIEZA: borra TODO lo de Supabase y sube el archivo de fecha
- *                                      MÁS ANTIGUA de cada tipo (pide confirmación; --si la omite)
+ *                                      MÁS ANTIGUA de cada tipo del cierre anterior (pide confirmación; --si la
+ *                                      omite). Si falta el listado o las gestiones, no borra nada
  *   npm run cargar                     CARGA INCREMENTAL: sube los archivos con fecha MÁS RECIENTE que el último
  *                                      ya cargado de su tipo (si hay varios pendientes, todos, en orden de fecha);
  *                                      no borra nada. Los de fecha anterior a lo cargado se ignoran.
  *   npm run cargar -- --forzar         además vuelve a subir el último archivo ya cargado de cada tipo
- *   npm run cargar -- --validar        solo lee y valida todos los archivos de INPUT, sin conectarse a Supabase
+ *   npm run cargar -- --validar        solo lee y valida los archivos de "PD Actual", sin conectarse a Supabase
+ *                                      (con --limpiar --validar, los de "cierre anterior")
  *   npm run cargar -- "Listado de cuentas en PD 2026-12-09.xlsx"   sube los archivos nombrados, sin otra regla
  *
  * En Supabase queda a lo sumo un archivo de cada tipo por día: si llega otro del mismo tipo y día, reemplaza
@@ -25,12 +32,13 @@
  */
 
 import 'dotenv/config';
+import path from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { ErrorEntrada } from '../src/lib/lectura';
 import { listadoCercano } from '../src/lib/listados';
 import type { Gestion, TipoCarga } from '../src/lib/tipos';
-import { leerCuentas, leerGestiones, listarArchivos, type ArchivoEntrada } from './archivos';
+import { CARPETAS, leerCuentas, leerGestiones, listarArchivos, type ArchivoEntrada } from './archivos';
 
 const LOTE = 500;
 
@@ -39,6 +47,8 @@ const limpiar = args.includes('--limpiar');
 const sinPreguntar = args.includes('--si');
 const forzar = args.includes('--forzar');
 const soloValidar = args.includes('--validar');
+/** La limpieza carga el cierre anterior; la incremental, lo actual. */
+const carpetas = CARPETAS[limpiar ? 'cierre' : 'actual'];
 const nombres = args.filter((a) => !a.startsWith('--'));
 
 interface CargaExistente {
@@ -113,7 +123,7 @@ async function confirmarLimpieza(): Promise<boolean> {
     throw new ErrorEntrada('--limpiar borra todos los datos de Supabase: agregue --si para confirmarlo sin preguntar.');
   }
   const rl = createInterface({ input: process.stdin, output: process.stdout });
-  const r = await rl.question('\n⚠  Se BORRARÁN todos los datos cargados en Supabase y se cargará lo que hay en INPUT.\n   Escriba SI para continuar: ');
+  const r = await rl.question('\n⚠  Se BORRARÁN todos los datos cargados en Supabase y se cargará el cierre anterior.\n   Escriba SI para continuar: ');
   rl.close();
   return r.trim().toUpperCase() === 'SI';
 }
@@ -192,7 +202,7 @@ function seleccionar(candidatos: ArchivoEntrada[], existentes: CargaExistente[])
     const etiqueta = tipo === 'cuentas' ? 'listado de cuentas' : 'gestiones';
     const delTipo = candidatos.filter((a) => a.tipo === tipo); // ordenados por fecha
     if (!delTipo.length) {
-      console.warn(`  No hay archivos de ${etiqueta} en INPUT.`);
+      console.warn(`  No hay archivos de ${etiqueta} en "${path.basename(carpetas[tipo])}".`);
       continue;
     }
     if (limpiar) {
@@ -202,7 +212,7 @@ function seleccionar(candidatos: ArchivoEntrada[], existentes: CargaExistente[])
     const ultimo = existentes.filter((c) => c.tipo === tipo).sort((a, b) => a.fecha_archivo.localeCompare(b.fecha_archivo)).at(-1);
     if (!ultimo) {
       const a = delTipo.at(-1)!;
-      console.warn(`  No había ${etiqueta} cargado: se toma el más reciente de INPUT (${a.nombre}).`);
+      console.warn(`  No había ${etiqueta} cargado: se toma el más reciente de "${path.basename(carpetas[tipo])}" (${a.nombre}).`);
       elegidos.push(a);
       continue;
     }
@@ -225,13 +235,14 @@ async function resumenFinal(db: SupabaseClient): Promise<void> {
 async function main(): Promise<number> {
   console.log(limpiar ? 'CARGA CON LIMPIEZA' : soloValidar ? 'VALIDACIÓN (sin Supabase)' : 'CARGA INCREMENTAL');
 
-  const { archivos, ignorados } = listarArchivos();
+  console.log(`  Carpetas de INPUT: "${path.basename(carpetas.cuentas)}" y "${path.basename(carpetas.gestiones)}"`);
+  const { archivos, ignorados } = listarArchivos(limpiar ? 'cierre' : 'actual');
   if (ignorados.length) console.warn(`  Se ignoran archivos sin fecha en el nombre: ${ignorados.join(', ')}`);
   const noEncontrados = nombres.filter((n) => !archivos.some((a) => a.nombre === n));
-  if (noEncontrados.length) throw new ErrorEntrada(`No se encontraron en INPUT: ${noEncontrados.join(', ')}`);
+  if (noEncontrados.length) throw new ErrorEntrada(`No se encontraron en esas carpetas: ${noEncontrados.join(', ')}`);
   const candidatos = unoPorDia(nombres.length ? archivos.filter((a) => nombres.includes(a.nombre)) : archivos);
   if (!candidatos.length) {
-    console.log('No hay archivos en INPUT.');
+    console.log(limpiar ? 'No hay archivos en esas carpetas: no se borró nada.' : 'No hay archivos en esas carpetas.');
     return limpiar ? 1 : 0;
   }
 
@@ -245,10 +256,13 @@ async function main(): Promise<number> {
   }
   // Los listados primero: las gestiones se filtran con ellos.
   seleccion.sort((a, b) => (a.tipo === b.tipo ? 0 : a.tipo === 'cuentas' ? -1 : 1));
-  if (limpiar && !seleccion.some((a) => a.tipo === 'cuentas')) {
-    throw new ErrorEntrada(
-      'No hay ningún "Listado de cuentas en PD" en INPUT: sin listado no se pueden filtrar las gestiones. No se borró nada.',
-    );
+  if (limpiar) {
+    // Con archivos nombrados se acepta solo el listado; sin nombres se exigen los dos, para no dejar la web a medias.
+    for (const tipo of nombres.length ? (['cuentas'] as const) : (['cuentas', 'gestiones'] as const)) {
+      if (!seleccion.some((a) => a.tipo === tipo)) {
+        throw new ErrorEntrada(`Falta el archivo de ${tipo} en "${path.basename(carpetas[tipo])}". No se borró nada.`);
+      }
+    }
   }
   if (limpiar) {
     console.log('  Se cargará (el más antiguo de cada tipo):');

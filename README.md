@@ -24,16 +24,27 @@ INPUT/ (archivos que usted deja)  ──npm run cargar──►  Supabase  ◄�
 
 Los datos se **acumulan por día** en Supabase. La fecha de cada archivo se toma de su nombre:
 
-- `INPUT/Listado de cuentas en PD/Listado de cuentas en PD AAAA-MM-DD.xlsx`
-- `INPUT/GestionesMacroConsolidado/GestionMacroConsolidado_DDMMAAAAhhmmss.txt`
+- `INPUT/Listado de cuentas en PD/<subcarpeta>/Listado de cuentas en PD AAAA-MM-DD.xlsx`
+- `INPUT/GestionesMacroConsolidado/<subcarpeta>/GestionMacroConsolidado_DDMMAAAAhhmmss.txt`
   (también acepta `GestionesMacroPTY_DDMMAAAAhhmmss.txt`)
+
+Los listados (`INPUT/Listado de cuentas en PD/`) y las gestiones (`INPUT/GestionesMacroConsolidado/`) se separan en
+tres subcarpetas cada uno:
+
+| Listados | Gestiones | Quién las lee |
+|---|---|---|
+| `Listado de cuentas PD Actual` | `Gestiones PD Actual` | Carga incremental |
+| `Listado de cuentas PD cierre anterior` | `Gestiones PD cierre anterior` | Carga con limpieza |
+| `Listado de cuentas MOB` | `Gestiones MOB` | Carga MOB (archivos `MOB …`) |
+
+Un archivo suelto fuera de su subcarpeta no se lee; la carga lo avisa.
 
 Hay dos formas de cargar (doble clic en el archivo `.cmd` de la carpeta del proyecto, o por consola):
 
 | Ejecutable | Comando | Qué hace |
 |---|---|---|
-| **Carga con limpieza.cmd** | `npm run cargar:limpiar` | **Borra todo** lo cargado en Supabase y sube el archivo con la fecha **más antigua** de cada tipo. Muestra qué va a cargar y pide escribir `SI` antes de borrar. Es la primera carga. |
-| **Carga incremental.cmd** | `npm run cargar` | Sube los archivos con fecha **más reciente** que el último ya cargado de su tipo (si hay varios pendientes, todos, del más antiguo al más nuevo). **No borra** lo ya cargado; los archivos con fecha anterior se ignoran. |
+| **Carga con limpieza.cmd** | `npm run cargar:limpiar` | **Borra todo** lo cargado en Supabase y sube el archivo con la fecha **más antigua** de cada tipo de las subcarpetas **cierre anterior**. Si falta el listado o las gestiones, no borra nada. Muestra qué va a cargar y pide escribir `SI` antes de borrar. Es la primera carga. |
+| **Carga incremental.cmd** | `npm run cargar` | Sube los archivos de las subcarpetas **PD Actual** con fecha **más reciente** que el último ya cargado de su tipo (si hay varios pendientes, todos, del más antiguo al más nuevo). **No borra** lo ya cargado; los archivos con fecha anterior se ignoran. |
 
 - Cada tipo (listado de cuentas y gestiones) se elige por separado, por la **fecha del nombre** del archivo.
 - **Filtro por listado:** de cada archivo de gestiones solo se suben las gestiones de cuentas que están en el
@@ -43,7 +54,7 @@ Hay dos formas de cargar (doble clic en el archivo `.cmd` de la carpeta del proy
   gestiones y, sin ningún listado (ni en INPUT ni en Supabase), no se suben gestiones.
 - En Supabase queda a lo sumo **un archivo de cada tipo por día**: si llega otro del mismo tipo y día, reemplaza
   al anterior de ese día (gana el de hora más reciente en el nombre).
-- `npm run cargar -- --validar` solo revisa todos los archivos de INPUT, sin subir nada.
+- `npm run cargar -- --validar` solo revisa los archivos de PD Actual, sin subir nada (`npm run cargar:limpiar -- --validar`, los del cierre anterior).
 - `npm run cargar -- --forzar` además vuelve a subir el último archivo ya cargado de cada tipo (reemplaza, no duplica).
 - `npm run cargar -- "Listado de cuentas en PD 2026-12-11.xlsx"` sube solo los archivos nombrados.
 
@@ -52,15 +63,15 @@ Luego `npm run dev` y abrir http://localhost:3000
 ## MOB de una cosecha
 
 Carga aparte de PD, con sus propias tablas (`mob_cargas`, `mob_cuentas`, `mob_gestiones`). Los archivos van en
-las mismas carpetas de INPUT, con el nombre empezando por la etiqueta MOB:
+INPUT, con el nombre empezando por `MOB` (si trae número, `MOB2 …`, el número no se tiene en cuenta):
 
-- `INPUT/Listado de cuentas en PD/MOB2 Listados de cuentas AAAA-MM-DD.xlsx` (columnas: cosecha, nit,
+- `INPUT/Listado de cuentas en PD/Listado de cuentas MOB/MOB Listados de cuentas AAAA-MM-DD.xlsx` (columnas: cosecha, nit,
   num_solicitud, credito, …; la **Llave es la columna `credito`**)
-- `INPUT/GestionesMacroConsolidado/MOB2 GestionMacroConsolidado_DDMMAAAAhhmmss.txt` (mismo formato que las
+- `INPUT/GestionesMacroConsolidado/Gestiones MOB/MOB GestionMacroConsolidado_DDMMAAAAhhmmss.txt` (mismo formato que las
   gestiones de PD, pero con mucho más historial)
 
 **Carga MOB.cmd** (`npm run cargar:mob`) borra todo lo MOB de Supabase y carga lo de INPUT; no toca los datos de
-PD. Por cada etiqueta (MOB2, MOB3, …) toma el listado y el archivo de gestiones más recientes, y de las gestiones
+PD. Toma el listado y el archivo de gestiones más recientes, y de las gestiones
 solo sube las de créditos del listado (las demás se descartan). Primero lee y filtra todo; solo si no hay
 errores borra y carga. `npm run cargar:mob -- --validar` solo muestra lo que cargaría.
 

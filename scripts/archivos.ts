@@ -13,8 +13,17 @@ import type { Cuenta, Gestion, TipoCarga } from '../src/lib/tipos';
 
 export const CARPETA_PROYECTO = path.resolve(import.meta.dirname, '..');
 export const CARPETA_ENTRADA = path.join(CARPETA_PROYECTO, 'INPUT');
-export const CARPETA_CUENTAS = path.join(CARPETA_ENTRADA, 'Listado de cuentas en PD');
-export const CARPETA_GESTIONES = path.join(CARPETA_ENTRADA, 'GestionesMacroConsolidado');
+/** Los listados y las gestiones van en subcarpetas; lo que esté suelto en la carpeta principal no se lee. */
+export const CARPETA_LISTADOS = path.join(CARPETA_ENTRADA, 'Listado de cuentas en PD');
+export const CARPETA_CUENTAS = path.join(CARPETA_LISTADOS, 'Listado de cuentas PD Actual');
+/** Listado del cierre anterior: lo lee la carga con limpieza. */
+export const CARPETA_CUENTAS_CIERRE = path.join(CARPETA_LISTADOS, 'Listado de cuentas PD cierre anterior');
+export const CARPETA_CUENTAS_MOB = path.join(CARPETA_LISTADOS, 'Listado de cuentas MOB');
+export const CARPETA_MACRO = path.join(CARPETA_ENTRADA, 'GestionesMacroConsolidado');
+export const CARPETA_GESTIONES = path.join(CARPETA_MACRO, 'Gestiones PD Actual');
+/** Gestiones del cierre anterior: las lee la carga con limpieza. */
+export const CARPETA_GESTIONES_CIERRE = path.join(CARPETA_MACRO, 'Gestiones PD cierre anterior');
+export const CARPETA_GESTIONES_MOB = path.join(CARPETA_MACRO, 'Gestiones MOB');
 export const CARPETA_BIENVENIDA = path.join(CARPETA_ENTRADA, 'Llamada Bienvenida');
 
 export interface ArchivoEntrada {
@@ -23,13 +32,14 @@ export interface ArchivoEntrada {
   nombre: string;
   /** "AAAA-MM-DD hh:mm:ss" tomada del nombre del archivo. */
   fecha: string;
-  /** Solo archivos MOB: la etiqueta del nombre ("MOB2"). */
+  /** Solo archivos MOB: la etiqueta, siempre "MOB". */
   mob?: string;
 }
 
-/** Archivos MOB: el nombre empieza con "MOB" y un número ("MOB2 Listados de cuentas 2026-10-31.xlsx"). */
-const RE_MOB = /^(MOB\s*\d+)\b/i;
-export const etiquetaMob = (nombre: string): string | null => RE_MOB.exec(nombre)?.[1].replace(/\s+/g, '').toUpperCase() ?? null;
+/** Archivos MOB: el nombre empieza con "MOB" ("MOB Listados de cuentas 2026-10-31.xlsx"). Si trae número ("MOB2 …")
+ * se acepta, pero no cuenta: todos son el mismo MOB. */
+const RE_MOB = /^MOB\s*\d*\b/i;
+export const etiquetaMob = (nombre: string): string | null => (RE_MOB.test(nombre) ? 'MOB' : null);
 
 /** "Listado de cuentas en PD 2026-11-20.xlsx" */
 const RE_CUENTAS = /(\d{4})-(\d{2})-(\d{2})\.xlsx$/i;
@@ -45,28 +55,50 @@ export function fechaEnNombre(nombre: string, tipo: TipoCarga): string | null {
   return m ? `${m[3]}-${m[2]}-${m[1]} ${m[4] ?? '00'}:${m[5] ?? '00'}:${m[6] ?? '00'}` : null;
 }
 
+/** Archivos de una carpeta, sin subcarpetas ni temporales "~$". */
+function nombresEn(carpeta: string): string[] {
+  let nombres: string[];
+  try {
+    nombres = readdirSync(carpeta);
+  } catch {
+    throw new ErrorEntrada(`No existe la carpeta ${carpeta}.`);
+  }
+  return nombres.filter((n) => !n.startsWith('~$') && statSync(path.join(carpeta, n)).isFile());
+}
+
+/** Avisa de los archivos que quedaron fuera de su subcarpeta (no se leen). */
+function avisarMalUbicados(): void {
+  const avisar = (carpeta: string, nombres: string[]) => {
+    if (!nombres.length) return;
+    console.warn(`  ⚠ No se leen (mal ubicados en "${path.basename(carpeta)}"; muévalos a su subcarpeta): ${nombres.join(', ')}`);
+  };
+  for (const c of [CARPETA_LISTADOS, CARPETA_MACRO]) avisar(c, nombresEn(c));
+  for (const c of [CARPETA_CUENTAS, CARPETA_GESTIONES, CARPETA_CUENTAS_CIERRE, CARPETA_GESTIONES_CIERRE]) avisar(c, nombresEn(c).filter((n) => etiquetaMob(n)));
+  for (const c of [CARPETA_CUENTAS_MOB, CARPETA_GESTIONES_MOB]) avisar(c, nombresEn(c).filter((n) => !etiquetaMob(n)));
+}
+
+/** De qué subcarpetas se toman los archivos: PD Actual (incremental), PD cierre anterior (limpieza) o MOB. */
+export type Origen = 'actual' | 'cierre' | 'mob';
+export const CARPETAS: Record<Origen, Record<TipoCarga, string>> = {
+  actual: { cuentas: CARPETA_CUENTAS, gestiones: CARPETA_GESTIONES },
+  cierre: { cuentas: CARPETA_CUENTAS_CIERRE, gestiones: CARPETA_GESTIONES_CIERRE },
+  mob: { cuentas: CARPETA_CUENTAS_MOB, gestiones: CARPETA_GESTIONES_MOB },
+};
+
 /**
  * Lista los archivos de INPUT con fecha válida en el nombre (ignora temporales "~$" y archivos sin fecha).
- * mob = false (por defecto): los de PD, sin los MOB. mob = true: solo los MOB.
+ * Solo los de las subcarpetas del origen indicado (por defecto, "PD Actual").
  */
-export function listarArchivos(mob = false): { archivos: ArchivoEntrada[]; ignorados: string[] } {
+export function listarArchivos(origen: Origen = 'actual'): { archivos: ArchivoEntrada[]; ignorados: string[] } {
   const archivos: ArchivoEntrada[] = [];
   const ignorados: string[] = [];
-  for (const [tipo, carpeta] of [
-    ['cuentas', CARPETA_CUENTAS],
-    ['gestiones', CARPETA_GESTIONES],
-  ] as const) {
-    let nombres: string[] = [];
-    try {
-      nombres = readdirSync(carpeta);
-    } catch {
-      throw new ErrorEntrada(`No existe la carpeta ${carpeta}.`);
-    }
-    for (const nombre of nombres) {
+  avisarMalUbicados();
+  for (const tipo of ['cuentas', 'gestiones'] as const) {
+    const carpeta = CARPETAS[origen][tipo];
+    for (const nombre of nombresEn(carpeta)) {
       const ruta = path.join(carpeta, nombre);
-      if (nombre.startsWith('~$') || !statSync(ruta).isFile()) continue;
       const etiqueta = etiquetaMob(nombre);
-      if (Boolean(etiqueta) !== mob) continue;
+      if (Boolean(etiqueta) !== (origen === 'mob')) continue;
       const fecha = fechaEnNombre(nombre, tipo);
       if (fecha) archivos.push({ tipo, ruta, nombre, fecha, ...(etiqueta ? { mob: etiqueta } : {}) });
       else ignorados.push(nombre);
